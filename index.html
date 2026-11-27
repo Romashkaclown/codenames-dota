@@ -5,146 +5,122 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Codenames: Dota</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#e7e2d8,#121513);--bg2:light-dark(#d8d1c3,#1b1f1c);
---ink:light-dark(#1d1f1c,#ebe6da);--mute:light-dark(#5b5e57,#9a9d93);
---tile:light-dark(#f6f1e6,#2a2f2b);--tile2:light-dark(#e2dac9,#202521);--edge:light-dark(#c3b9a5,#3a413b);
---rad:#3f9a3a;--rad2:#2b6e28;--dire:#c23a2b;--dire2:#8a2219;--neu:light-dark(#cbb894,#8c7b5b);--neu2:light-dark(#a8956f,#6a5c42);--ass:#0b0b0b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#222;--panel:#2b2b2b;--line:#555;--ink:#e8e6e3;--mute:#9a9893;
+--r:#59c25a;--r2:#2f7d31;--rt:#1f5c21;--rbg:#1f2e20;--d:#ff5a4a;--d2:#b3261a;--dt:#8a1b12;--dbg:#2e2020;--x:#efe6d2;--xt:#4a443a;--n:#cfccc7;--nt:#76736e;--a:#3a3a3a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(120% 60% at 0% 100%,color-mix(in srgb,var(--rad) 22%,transparent),transparent 60%),radial-gradient(120% 60% at 100% 0%,color-mix(in srgb,var(--dire) 22%,transparent),transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 "PT Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-.wrap{max-width:1180px;margin:0 auto;padding:18px max(3vw,12px) 40px}
-h1{font:700 clamp(24px,4vw,38px)/1.05 Oswald,sans-serif;margin:0;letter-spacing:.5px}
-h1 span{color:var(--mute);font-weight:500}
-.top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 15px Oswald,sans-serif;color:var(--mute)}
-.meta b{color:var(--ink);font-size:18px;letter-spacing:1px}
-.net.ok{color:var(--rad)}.net.off{color:var(--dire)}
-.me{border:1px solid var(--edge);background:var(--tile);color:var(--ink);border-radius:20px;padding:4px 12px;font:500 15px Oswald,sans-serif;cursor:pointer;min-height:34px}
-.game{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr) minmax(0,210px);gap:14px;align-items:start}
-.team{border-radius:14px;color:#fff;padding:12px;font-family:Oswald,sans-serif;opacity:.7;transition:opacity .3s,box-shadow .3s}
-.team.r{background:linear-gradient(160deg,var(--rad),var(--rad2))}.team.d{background:linear-gradient(160deg,var(--dire),var(--dire2))}
-.team.on{opacity:1;box-shadow:0 0 0 3px var(--ink)}
-.team .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.team .nm{font-size:18px;font-weight:600}.team .n{font-size:40px;font-weight:700;line-height:1}
-.team .lbl{font-size:13px;opacity:.8;margin-top:8px}
-.team ul{list-style:none;margin:2px 0 0;padding:0;font:16px "PT Sans",sans-serif}
-.team li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.team li.you{font-weight:700}.team li.you::after{content:" (ты)";font-weight:400;opacity:.8}
-.team .empty{opacity:.65;font-style:italic}
-.tb{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.tb button{min-height:38px;border-radius:9px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;font:500 15px Oswald,sans-serif;cursor:pointer}
-.tb button:hover{background:rgba(255,255,255,.26)}.tb button:disabled{opacity:.45;cursor:default}
-.status{min-height:52px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;text-align:center;margin-bottom:10px;font:500 18px Oswald,sans-serif}
-.clue{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:20px;letter-spacing:.5px}
-.clue b{font-weight:700;text-transform:uppercase}
-.cf{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.cf input{min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px Oswald,sans-serif;padding:0 10px}
-.cf input[name=w]{width:170px}.cf input[name=n]{width:64px}
-.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1vw,9px);padding:clamp(6px,1.2vw,12px);border-radius:16px;background:var(--bg2);border:1px solid var(--edge)}
-.c{position:relative;aspect-ratio:1.45;border-radius:10px;cursor:default;background:linear-gradient(180deg,var(--tile),var(--tile2));color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 0 var(--edge),0 5px 10px rgba(0,0,0,.18);font:600 clamp(11px,1.6vw,18px)/1.05 Oswald,sans-serif;text-transform:uppercase;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;transition:transform .15s,background .3s,color .3s;user-select:none}
-.c:not(.open){cursor:pointer}.c.can:hover{transform:translateY(-2px)}.c:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.c.mine{box-shadow:0 0 0 3px var(--ink),0 5px 10px rgba(0,0,0,.18)}
-.c::after{content:"";position:absolute;left:6px;right:6px;bottom:5px;height:3px;border-radius:2px;background:transparent}
-.cap .c.k-r::after{background:var(--rad)}.cap .c.k-d::after{background:var(--dire)}.cap .c.k-n::after{background:var(--neu)}.cap .c.k-a::after{background:var(--ass);height:5px}
-.cap .c.k-r{color:var(--rad)}.cap .c.k-d{color:var(--dire)}.cap .c.k-a{color:light-dark(#000,#fff);text-decoration:underline wavy}
-.c.open{transform:none;box-shadow:inset 0 2px 6px rgba(0,0,0,.35);color:#fff!important;text-decoration:none!important}
-.c.open.k-r{background:linear-gradient(180deg,var(--rad),var(--rad2))}.c.open.k-d{background:linear-gradient(180deg,var(--dire),var(--dire2))}
-.c.open.k-n{background:linear-gradient(180deg,var(--neu),var(--neu2))}.c.open.k-a{background:radial-gradient(circle at 50% 40%,#3a1010,var(--ass))}
-.c.open::after{display:none}.c.open .w{opacity:.75}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 "PT Serif",Georgia,serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;font-size:15px}
+.top b{letter-spacing:1px}.top .sp{flex:1}
+.lnk{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;padding:6px 4px;min-height:34px}
+.net.ok{color:var(--r)}.net.off{color:var(--d)}
+.wrap{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) minmax(0,230px);gap:18px;padding:8px 12px 16px;align-items:stretch;min-height:calc(100vh - 60px)}
+.team{position:relative;display:flex;flex-direction:column;background:var(--rbg);min-height:560px;max-height:calc(100vh - 80px);overflow:hidden}
+.team.d{background:var(--dbg)}
+.team.on{box-shadow:inset 0 0 0 2px var(--r)}.team.d.on{box-shadow:inset 0 0 0 2px var(--d)}
+.team h3{margin:0;padding:8px 10px 4px;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.team .pl{list-style:none;margin:0 10px;padding:4px 0 6px;border-bottom:1px solid var(--line);font-size:15px}
+.team .pl li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 0}
+.team .pl li.you{font-weight:700}.team .pl .empty{color:var(--mute)}
+.big{position:absolute;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;font:700 170px/1 "Roboto Condensed",sans-serif;color:var(--rt);opacity:.75;pointer-events:none;user-select:none}
+.team.d .big{color:var(--dt)}
+.team .tools{display:flex;gap:6px;padding:6px 10px;flex-wrap:wrap;position:relative;z-index:1}
+.team .tools button{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:4px;padding:4px 8px;cursor:pointer;min-height:32px;font-size:14px}
+.team .tools button:hover{background:rgba(255,255,255,.14)}.team .tools button:disabled{opacity:.4;cursor:default}
+.lg{margin-top:auto;position:relative;z-index:1;display:flex;flex-direction:column;max-height:48%}
+.lg .hd{display:flex;justify-content:space-between;align-items:center;margin:0 10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tm{font-variant-numeric:tabular-nums}.tm.run{color:#fff;font-weight:700}.tm.low{color:var(--d);animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.5}}
+.lg .items{overflow-y:auto;padding:4px 10px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.lg .items p{margin:0;overflow-wrap:anywhere}.lg .q{font-weight:700;text-transform:uppercase}.lg .o{color:var(--mute)}
+.lg .o b.r{color:var(--r)}.lg .o b.d{color:var(--d)}.lg .o b.n{color:var(--n)}.lg .o b.a{color:#fff}
+.lg form{display:flex;gap:6px;padding:6px 10px 10px}
+.lg input{flex:1;min-height:34px;background:transparent;border:1px solid var(--r);color:var(--ink);padding:0 8px;font-size:16px}
+.team.d .lg input{border-color:var(--d)}
+.lg input:disabled{opacity:.35}
+.board-wrap{display:flex;flex-direction:column;justify-content:center;gap:12px}
+.status{text-align:center;min-height:28px;font-size:17px}
+.status .clue{display:inline-block;margin-left:8px;padding:2px 10px;border:1px solid var(--ink);font-weight:700;text-transform:uppercase}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1.6vw,24px);max-width:900px;width:100%;margin:0 auto}
+.c{position:relative;aspect-ratio:1.65;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;background:var(--x);color:var(--xt);font:700 clamp(11px,1.55vw,22px)/1.15 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.3px;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;user-select:none;transition:transform .12s,filter .2s,opacity .2s}
+.c:hover{transform:translateY(-2px)}.c:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.c.k-n{background:var(--n);color:var(--nt)}.c.k-r{background:var(--r);color:var(--rt)}.c.k-d{background:var(--d);color:var(--dt)}.c.k-a{background:var(--a);color:#aaa;box-shadow:inset 0 0 0 1px #777}
+.c.glow-r{box-shadow:0 0 16px rgba(89,194,90,.75)}.c.glow-d{box-shadow:0 0 16px rgba(255,90,74,.75)}
+.c.open{opacity:.33;transform:none;cursor:default}.c.open.k-a{opacity:.6}
+.c.mine{outline:3px solid #fff;outline-offset:2px}
 .c.last{animation:pop .4s}@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:none}}
-.picks{position:absolute;left:4px;top:4px;right:30px;display:flex;flex-wrap:wrap;gap:2px;pointer-events:none}
-.picks i{font:normal 500 11px/1.3 "PT Sans",sans-serif;text-transform:none;color:#fff;background:var(--rad2);border-radius:4px;padding:0 4px;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.picks i.d{background:var(--dire2)}
-.go{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:7px;border:0;background:var(--ink);color:var(--bg);font:700 15px/1 sans-serif;cursor:pointer;padding:0}
-@media(prefers-reduced-motion:reduce){.c,.c.last{animation:none;transition:none}}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
-.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:500 16px Oswald,sans-serif;cursor:pointer}
-.btn:hover{background:var(--tile2)}.btn:disabled{opacity:.45;cursor:default}
-.btn:focus-visible,input:focus-visible,.me:focus-visible,.tb button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.join{display:flex;gap:6px;margin-left:auto}
-.join input{width:110px;min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px Oswald,sans-serif;padding:0 10px;text-transform:lowercase}
-.msg{margin-bottom:10px;padding:12px 16px;border-radius:12px;font:600 20px Oswald,sans-serif;color:#fff;display:none;text-align:center}
-.msg.show{display:block}
-.spec{margin-top:12px;color:var(--mute);font-size:15px}
-.timer{display:inline-flex;align-items:center;gap:6px;min-width:84px;justify-content:center;padding:6px 12px;border-radius:10px;border:2px solid var(--edge);font:600 20px Oswald,sans-serif;font-variant-numeric:tabular-nums}
-.timer.low{border-color:var(--dire);color:var(--dire);animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.55}}
-.chat{margin-top:14px;border:1px solid var(--edge);border-radius:14px;background:var(--bg2);display:flex;flex-direction:column}
-.chat h2{font:600 17px Oswald,sans-serif;margin:0;padding:10px 14px 0}
-.log{height:220px;overflow-y:auto;padding:8px 14px;display:flex;flex-direction:column;gap:3px;font-size:15px}
-.log p{margin:0;overflow-wrap:anywhere}.log .t{color:var(--mute);font-size:13px;margin-right:6px;font-variant-numeric:tabular-nums}
-.log .nk{font-weight:700}.log .nk.r{color:var(--rad)}.log .nk.d{color:var(--dire)}
-.log .cap{font-size:12px;border:1px solid currentColor;border-radius:4px;padding:0 3px;margin-left:4px;vertical-align:1px}
-.log .sys{color:var(--mute);font-style:italic}.log .q{font-weight:700;text-transform:uppercase;background:var(--ink);color:var(--bg);border-radius:5px;padding:0 6px;font-style:normal}
-.log .empty{color:var(--mute)}
-.log p.capm{background:var(--tile);border-radius:6px;padding:2px 6px;font-weight:700}
-.say{display:flex;gap:8px;padding:10px;border-top:1px solid var(--edge)}
-.say.hot{background:color-mix(in srgb,var(--rad) 18%,transparent);border-radius:0 0 14px 14px}.say input:disabled,.say button:disabled{opacity:.55}
-.say input{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px "PT Sans",sans-serif;padding:0 12px}
-.tsel{display:flex;align-items:center;gap:6px;color:var(--mute);font:500 15px Oswald,sans-serif}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font:500 16px Oswald,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:8;max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.picks{position:absolute;left:3px;top:3px;right:30px;display:flex;flex-wrap:wrap;gap:2px;pointer-events:none}
+.picks i{font:normal 400 11px/1.3 "PT Serif",serif;text-transform:none;background:#000a;color:#fff;padding:0 4px;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go{position:absolute;right:3px;top:3px;width:26px;height:26px;border:0;background:#111;color:#fff;font:700 15px/1 sans-serif;cursor:pointer;padding:0}
+.msg{display:none;text-align:center;font:700 22px "Roboto Condensed",sans-serif;padding:8px}.msg.show{display:block}
+.under{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.neu{align-self:center;color:var(--n);font:700 16px "Roboto Condensed",sans-serif;padding:0 6px}.neu::before{content:"";display:inline-block;width:12px;height:12px;background:var(--n);margin-right:6px;vertical-align:-1px}
+.btn{background:transparent;border:1px solid var(--line);padding:6px 14px;min-height:38px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.08)}.btn:disabled{opacity:.4;cursor:default}
+.btn.main{border-color:var(--ink)}
+.set{position:fixed;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:14px;z-index:3}
+.set .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.set select{background:var(--bg);border:1px solid var(--line);padding:3px 4px;min-height:30px}
+.spec{color:var(--mute);font-size:14px;text-align:center}
+.sys{color:var(--mute);font-size:14px;text-align:center;min-height:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#eee;color:#111;padding:10px 16px;font-size:16px;z-index:8;max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
-.upd{position:fixed;left:0;right:0;top:0;z-index:10;background:var(--dire);color:#fff;padding:10px 16px;display:none;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font:500 17px Oswald,sans-serif;text-align:center}
-.upd.show{display:flex}.upd button{min-height:40px;border-radius:9px;border:0;background:#fff;color:var(--dire2);font:600 16px Oswald,sans-serif;padding:0 14px;cursor:pointer}
-.tsel select{min-height:36px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px Oswald,sans-serif;padding:0 8px}
-.help{margin-top:18px;color:var(--mute);font-size:15px;max-width:75ch}.help b{color:var(--ink)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.upd{position:fixed;left:0;right:0;top:0;z-index:10;background:var(--d2);color:#fff;padding:10px 16px;display:none;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
+.upd.show{display:flex}.upd button{background:#fff;color:#000;border:0;padding:6px 14px;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .modal.show{display:flex}
-.modal form{background:var(--bg);border-radius:16px;padding:22px;width:min(380px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.modal h2{font:600 24px Oswald,sans-serif;margin:0}
-.modal input{min-height:48px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:18px "PT Sans",sans-serif;padding:0 12px}
-@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mid{grid-column:1/-1;order:-1}.team .n{font-size:32px}}
-@media(max-width:600px){.join{margin-left:0;width:100%}.join input{flex:1}.c{aspect-ratio:1;font-size:clamp(9px,2.9vw,13px);padding:2px}.picks{right:2px;top:2px;left:2px}.picks i{font-size:9px;max-width:6ch}.go{width:22px;height:22px;right:auto;left:50%;top:auto;bottom:3px;transform:translateX(-50%);font-size:13px}.status{font-size:16px}}
+.modal form{background:var(--panel);border:1px solid var(--line);padding:20px;width:min(360px,100%);display:flex;flex-direction:column;gap:12px}
+.modal h2{margin:0;font-size:22px}
+.modal input{min-height:44px;background:var(--bg);border:1px solid var(--line);padding:0 10px;font-size:18px}
+.help{max-width:900px;margin:0 auto;color:var(--mute);font-size:14px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.board-wrap{grid-column:1/-1;order:-1}.team{min-height:360px;max-height:none}.big{font-size:120px}.set{position:static;margin:0 12px 16px}}
+@media(max-width:600px){.c{aspect-ratio:1.1;font-size:clamp(9px,2.9vw,13px);padding:2px}.picks{right:2px;left:2px;top:2px}.picks i{font-size:9px;max-width:6ch}.go{width:22px;height:22px;left:50%;right:auto;top:auto;bottom:2px;transform:translateX(-50%);font-size:13px}.big{font-size:90px}}
+@media(prefers-reduced-motion:reduce){.c,.c.last,.tm.low{animation:none;transition:none}}
 </style>
 </head>
 <body>
+<div class="top"><b>Codenames · Dota 2</b><span>комната <b id="code">—</b></span><span id="net" class="net">● подключение…</span><span class="sp"></span>
+  <button class="lnk" id="copy">скопировать ссылку</button><button class="lnk" id="me">ник: —</button>
+  <form id="join" style="display:flex;gap:4px"><input id="jc" placeholder="комната" maxlength="12" aria-label="Код комнаты" autocomplete="off" style="width:90px;background:transparent;border:1px solid var(--line);padding:0 6px;min-height:30px"><button class="lnk">войти</button></form></div>
 <div class="wrap">
-  <div class="top">
-    <h1>Codenames <span>· Dota 2</span></h1>
-    <div class="meta"><span>Комната: <b id="code">—</b></span><span id="net" class="net">● подключение…</span><label class="tsel">Таймер <select id="tl"><option value="0">выкл</option><option value="60">1 мин</option><option value="90">1,5 мин</option><option value="120">2 мин</option><option value="180">3 мин</option></select></label><button class="me" id="me" title="Сменить ник">Ник: —</button></div>
+  <section class="team r" id="tr"></section>
+  <div class="board-wrap">
+    <div class="msg" id="msg"></div>
+    <div class="status" id="status"></div>
+    <div class="board" id="board" aria-label="Поле 5 на 5"></div>
+    <div class="sys" id="sys"></div>
+    <div class="under"><span class="neu" id="neu" title="Нейтральные слова, которые ещё не открыты"></span><button class="btn main" id="pass">Закончить ход</button><button class="btn" id="undo">Отменить</button><button class="btn" id="new">Новая игра</button></div>
+    <div class="spec" id="spec"></div>
+    <p class="help"><b>Как играть.</b> Нажми «+» в колонке команды, чтобы вступить, или «→ капитан», чтобы стать капитаном. Капитан видит цвета слов и в начале хода пишет подсказку в поле внизу своей колонки — одно слово и число. После этого запускается таймер команды: игроки нажимают на слово (все видят, кто что выбрал) и открывают его кнопкой ✓. За ход открывается одно слово. Серые — нейтральные крипы (их 7), чёрное — Рошан: открыл — проиграл. Первой ходит команда, у которой 9 слов.</p>
   </div>
-  <div class="game">
-    <section class="team r" id="tr"></section>
-    <div class="mid">
-      <div class="msg" id="msg"></div>
-      <div class="status" id="status"></div>
-      <div class="board" id="board" aria-label="Поле 5 на 5"></div>
-    </div>
-    <section class="team d" id="td"></section>
-  </div>
-  <div class="spec" id="spec"></div>
-  <section class="chat"><h2>Подсказки капитанов и ход игры</h2><div class="log" id="log" aria-live="polite"></div>
-    <form class="say" id="say"><input id="sayt" maxlength="200" placeholder="Напиши свою версию или подсказку…" autocomplete="off" aria-label="Сообщение"><button class="btn main">Отправить</button></form></section>
-  <div class="bar">
-    <button class="btn main" id="pass">Закончить ход</button>
-    <button class="btn" id="undo">Отменить</button>
-    <button class="btn" id="new">Новая игра</button>
-    <button class="btn" id="copy">Скопировать ссылку</button>
-    <form class="join" id="join"><input id="jc" placeholder="комната" maxlength="12" aria-label="Код комнаты" autocomplete="off"><button class="btn">Войти</button></form>
-  </div>
-  <p class="help"><b>Как играть.</b> Скинь друзьям ссылку. Каждый вводит ник и выбирает команду: Силы Света (зелёные) или Силы Тьмы (красные); в каждой команде один капитан. Капитан видит цвета карт. В начале хода он пишет в чат подсказку — одно слово и число; писать в чат могут только капитаны. После подсказки таймер запускается заново, и игроки его команды отгадывают: нажимают на слово — все видят, кто что выбрал, — и открывают карту кнопкой ✓. За ход команда открывает только одно слово, после этого ход переходит к соперникам. Бежевые — нейтральные крипы, чёрная — Рошан: открыл его — команда сразу проиграла. Первой ходит команда, у которой 9 слов. Таймер идёт с начала игры: отдельно на подсказку капитана и на отгадывание. Если время вышло, ход переходит сам. В чате видно все подсказки и открытые карты.</p>
+  <section class="team d" id="td"></section>
+</div>
+<div class="set" id="set">
+  <div class="row"><label>⏱ капитан <select id="tc"></select></label><label>⏰ команда <select id="tg"></select></label></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<div class="upd" id="upd" role="alert">Сайт обновился — обнови страницу, чтобы у всех были одинаковые правила <button id="updb">Обновить</button></div>
+<div class="upd" id="upd" role="alert">Сайт обновился — обнови страницу <button id="updb">Обновить</button></div>
 <div class="modal" id="modal"><form id="nickf"><h2>Как тебя зовут?</h2><input id="nick" maxlength="20" placeholder="Ник" autocomplete="nickname" required><button class="btn main">Играть</button></form></div>
 <script>
 {
 const SERVER='wss://codenames-dota.arthasqwerty228.workers.dev/ws';
-const VER=9;
+const VER=10;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const tt=x=>x==='r'||x==='d';
-const TN={r:'Свет',d:'Тьма'};
+const TN={r:'Свет',d:'Тьма'},TF={r:'Силы Света',d:'Силы Тьмы'};
 const CN={r:'Свет',d:'Тьма',n:'нейтральная',a:'Рошан!'};
+const TIMERS=[0,30,45,60,90,120,180,240];
 const newCode=()=>Math.random().toString(36).slice(2,7).padEnd(5,'x');
 const valid=s=>/^[a-z0-9]{3,12}$/.test(s);
 const saved0=store.get('cnd-me')||{};
 const me={id:/^[a-z0-9]{6,16}$/.test(saved0.id||'')?saved0.id:Math.random().toString(36).slice(2,12),nick:typeof saved0.nick==='string'?saved0.nick.slice(0,20):''};
 store.set('cnd-me',{id:me.id,nick:me.nick});
-let S=null,ws=null,off=0,room='',lastS=null,lastLog='',retry=0,outdated=false;
+let S=null,ws=null,off=0,room='',retry=0,outdated=false,lastLogKey='',lastOpen=-1,prevOpen=null;
+for(const id of ['tc','tg'])$(id).innerHTML=TIMERS.map(v=>`<option value="${v}">${v?v+' с':'∞'}</option>`).join('');
 
 function net(ok,txt){const n=$('net');n.className='net '+(ok?'ok':'off');n.textContent=txt}
 function send(o){if(outdated){toast('Сначала обнови страницу');return false}if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}toast('Нет связи с сервером, переподключаюсь…');return false}
@@ -155,7 +131,9 @@ function connect(){
   ws=w;
   w.onopen=()=>{if(ws!==w)return;retry=0;net(true,'● онлайн');const r=store.get('cnd-r-'+room)||{};w.send(JSON.stringify({t:'hello',id:me.id,nick:me.nick,team:r.team||'',role:r.role||'op',ver:VER}))};
   w.onmessage=e=>{if(ws!==w||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.t==='state'){if(m.ver>VER)needUpdate();S=m;off=m.now-Date.now();if(m.me)store.set('cnd-r-'+room,{team:m.me.team,role:m.me.role});render()}
+    if(m.t==='state'){if(m.ver>VER)needUpdate();
+      if(S&&S.g===m.g){lastOpen=m.cards.findIndex((c,i)=>c.o&&!S.cards[i].o)}else lastOpen=-1;
+      S=m;off=m.now-Date.now();if(m.me)store.set('cnd-r-'+room,{team:m.me.team,role:m.me.role});render()}
     else if(m.t==='err'&&typeof m.text==='string')toast(m.text)};
   w.onclose=()=>{if(ws!==w)return;net(false,'● нет связи, переподключаюсь…');const t=Math.min(10000,800*2**retry++);setTimeout(()=>{if(ws===w)connect()},t)};
 }
@@ -166,73 +144,67 @@ const res=()=>S&&S.res;
 const meS=()=>S?S.me:{team:'',role:'op',picks:[]};
 const isCap=()=>tt(meS().team)&&meS().role==='cap';
 const canAct=()=>!!S&&!!me.nick&&meS().team===S.turn&&meS().role==='op'&&!res()&&S.ph==='guess';
-const myClueTime=()=>!!S&&isCap()&&meS().team===S.turn&&S.ph==='clue'&&!res();
+const clueTime=t=>!!S&&isCap()&&meS().team===t&&S.turn===t&&S.ph==='clue'&&!res();
 const players=()=>S?S.players:[];
 const capOf=t=>players().find(p=>p.team===t&&p.role==='cap');
 
 function teamHTML(t){
-  const ps=players().filter(p=>p.team===t);const cap=ps.find(p=>p.role==='cap');const ops=ps.filter(p=>p.role!=='cap');
-  const li=p=>`<li class="${p.id===me.id?'you':''}">${esc(p.nick)}</li>`;
-  const inT=meS().team===t,role=meS().role;
-  return `<div class="hd"><span class="nm">Силы ${t==='r'?'Света':'Тьмы'}</span><span class="n">${S?S.left[t]:'–'}</span></div>
-  <div class="lbl">Капитан</div><ul>${cap?li(cap):'<li class="empty">нет</li>'}</ul>
-  <div class="lbl">Игроки</div><ul>${ops.length?ops.map(li).join(''):'<li class="empty">пока никого</li>'}</ul>
-  <div class="tb">${inT&&role==='op'?'':`<button data-t="${t}" data-r="op">${inT?'Стать игроком':'Играть за '+TN[t]}</button>`}
-  ${inT&&role==='cap'?'':`<button data-t="${t}" data-r="cap" ${cap&&cap.id!==me.id?'disabled':''}>Стать капитаном</button>`}
-  ${inT?`<button data-t="" data-r="op">Выйти в зрители</button>`:''}</div>`;
-}
-function renderLog(){
-  const logs=S?S.logs:[];const key=logs.length+':'+(logs.length?logs[logs.length-1].id:'');if(key===lastLog)return;lastLog=key;
-  const el=$('log');const near=el.scrollHeight-el.scrollTop-el.clientHeight<40;
-  const tm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-  const nk=e=>`<span class="nk ${tt(e.team)?e.team:''}">${esc(e.nick)}</span>${e.role==='cap'&&tt(e.team)?'<span class="cap">кэп</span>':''}`;
-  el.innerHTML=logs.length?logs.map(e=>`<p class="${(e.k==='c'||e.k==='q')&&e.role==='cap'&&tt(e.team)?'capm':''}"><span class="t">${tm(e.t)}</span>${
-    e.k==='c'?`${nk(e)}: ${esc(e.text)}`:
-    e.k==='q'?`${nk(e)} даёт подсказку: <span class="q">${esc(e.text)}</span>`:
-    e.k==='o'?`<span class="sys">${nk(e)} открывает «${esc(e.text)}» — ${CN[e.c]||''}</span>`:
-    `<span class="sys">${esc(e.text)}</span>`}</p>`).join(''):'<p class="empty">Пока пусто. Пиши сюда свои версии.</p>';
-  if(near)el.scrollTop=el.scrollHeight;
+  const ps=players().filter(p=>p.team===t),cap=ps.find(p=>p.role==='cap'),ops=ps.filter(p=>p.role!=='cap');
+  const li=(p,c)=>`<li class="${p.id===me.id?'you':''}">${c?'→ ':''}● ${esc(p.nick)}</li>`;
+  const list=(cap?li(cap,1):'')+ops.map(p=>li(p,0)).join('');
+  const inT=meS().team===t,role=meS().role,ct=clueTime(t);
+  const logs=(S?S.logs:[]).filter(e=>(e.k==='q'||e.k==='o')&&e.team===t);
+  return `<h3><span>${TF[t]}</span></h3>
+  <ul class="pl">${list||'<li class="empty">Nothing here</li>'}</ul>
+  <div class="tools">${inT&&role==='op'?'':`<button data-t="${t}" data-r="op" title="Вступить игроком">+ игрок</button>`}${inT&&role==='cap'?'':`<button data-t="${t}" data-r="cap" ${cap&&cap.id!==me.id?'disabled':''}>→ капитан</button>`}${inT?`<button data-t="" data-r="op">выйти</button>`:''}</div>
+  <div class="big">${S?S.left[t]:''}</div>
+  <div class="lg"><div class="hd"><span>Лог</span><span class="tm" id="tm-${t}">—</span></div>
+    <div class="items" id="li-${t}">${logs.map(e=>e.k==='q'?`<p class="q">${esc(e.text)}</p>`:`<p class="o">${esc(e.nick)}: <b class="${e.c}">${esc(e.text)}</b></p>`).join('')}</div>
+    <form data-t="${t}"><input maxlength="60" ${ct?'':'disabled'} placeholder="${ct?'подсказка: слово и число':''}" aria-label="Подсказка капитана ${TF[t]}" autocomplete="off"></form></div>`;
 }
 function render(){
-  $('me').textContent='Ник: '+(me.nick||'—');
+  $('me').textContent='ник: '+(me.nick||'—');
   $('modal').classList.toggle('show',!me.nick);
-  if(!S){$('board').innerHTML='';$('status').innerHTML='<span>Подключаемся к серверу…</span>';lastS=null;return}
+  if(!S){$('board').innerHTML='';$('status').textContent='Подключаемся к серверу…';return}
   const r=res();
-  $('tr').innerHTML=teamHTML('r');$('td').innerHTML=teamHTML('d');
-  $('tr').classList.toggle('on',!r&&S.turn==='r');$('td').classList.toggle('on',!r&&S.turn==='d');
-  const spec=players().filter(p=>!p.team).map(p=>esc(p.nick)+(p.id===me.id?' (ты)':''));
-  $('spec').innerHTML=spec.length?'Зрители: '+spec.join(', '):'';
+  const focused=document.activeElement&&document.activeElement.closest('.lg form')?document.activeElement.closest('.lg form').dataset.t:'';
+  const draft=focused?document.activeElement.value:'';
+  for(const t of ['r','d']){const el=$('t'+t);el.innerHTML=teamHTML(t);el.classList.toggle('on',!r&&S.turn===t);const li=$('li-'+t);li.scrollTop=li.scrollHeight}
+  if(focused){const inp=document.querySelector(`.lg form[data-t="${focused}"] input`);if(inp&&!inp.disabled){inp.value=draft;inp.focus()}}
   const m=$('msg');m.classList.toggle('show',!!r);
-  if(r){m.textContent=(r.w==='r'?'Победа Сил Света':'Победа Сил Тьмы')+' — '+r.why;m.style.background=r.w==='r'?'var(--rad2)':'var(--dire2)'}
-  let s='';
-  if(!r){
-    if(S.tl)s+=`<span class="timer" id="timer">⏱ —</span>`;
-    s+=`<span>Ходит ${TN[S.turn]}</span>`;
-    const cp=capOf(S.turn);
-    if(S.ph==='clue')s+=myClueTime()?`<span class="clue">Твой ход: напиши подсказку в чат ↓</span>`:`<span style="color:var(--mute)">Капитан ${cp?esc(cp.nick):''} пишет подсказку…</span>`;
-    else if(S.clue)s+=`<span class="clue">Подсказка: <b>${esc(S.clue)}</b></span>`;
-    if(!meS().team)s+=`<span style="color:var(--mute);font-size:15px">Выбери команду, чтобы играть</span>`;
-  }
-  if(s!==lastS){$('status').innerHTML=s;lastS=s}
+  if(r){m.textContent=(r.w==='r'?'Победа Сил Света':'Победа Сил Тьмы')+' — '+r.why;m.style.color=r.w==='r'?'var(--r)':'var(--d)'}
+  let st='';
+  if(!r){const cp=capOf(S.turn);
+    st=`Ходит <b style="color:var(--${S.turn})">${TF[S.turn]}</b>`;
+    if(S.ph==='clue')st+=clueTime(S.turn)?' — напиши подсказку внизу своей колонки':` — капитан ${cp?esc(cp.nick):''} думает…`;
+    else if(S.clue)st+=`<span class="clue">${esc(S.clue)}</span>`;
+    if(!meS().team)st+=` <span style="color:var(--mute)">· нажми «+ игрок», чтобы играть</span>`;}
+  $('status').innerHTML=st;
   const pk={};players().forEach(p=>{if(p.team===S.turn&&p.role==='op')(p.picks||[]).forEach(i=>{if(S.cards[i]&&!S.cards[i].o)(pk[i]=pk[i]||[]).push(p)})});
   const act=canAct(),mine=meS().picks||[];
-  $('board').className='board cap';
   $('board').innerHTML=S.cards.map((c,i)=>{
     const my=act&&mine.includes(i)&&!c.o;
-    return `<div class="c k-${c.k||'x'}${c.o?' open':''}${act&&!c.o?' can':''}${my?' mine':''}" data-i="${i}" role="button" tabindex="${c.o?-1:0}">
-    <div class="picks">${(pk[i]||[]).map(p=>`<i class="${p.team}">${esc(p.nick)}</i>`).join('')}</div>
-    <span class="w">${esc(c.w)}</span>${my?`<button class="go" data-go="${i}" title="Открыть карту" aria-label="Открыть ${esc(c.w)}">✓</button>`:''}</div>`}).join('');
+    const glow=!r&&!c.o&&c.k===S.turn?' glow-'+c.k:'';
+    return `<div class="c k-${c.k||'x'}${c.o?' open':''}${my?' mine':''}${glow}${i===lastOpen?' last':''}" data-i="${i}" role="button" tabindex="${c.o?-1:0}">
+    <div class="picks">${(pk[i]||[]).map(p=>`<i>${esc(p.nick)}</i>`).join('')}</div>
+    ${esc(c.w)}${my?`<button class="go" data-go="${i}" title="Открыть" aria-label="Открыть ${esc(c.w)}">✓</button>`:''}</div>`}).join('');
+  const sl=(S.logs||[]).filter(e=>e.k==='s').pop();$('sys').textContent=sl?sl.text:'';
+  const spec=players().filter(p=>!p.team).map(p=>esc(p.nick)+(p.id===me.id?' (ты)':''));
+  $('spec').innerHTML=spec.length?'Зрители: '+spec.join(', '):'';
+  $('neu').textContent='нейтральных: '+(S.left.n??'–');
   $('pass').disabled=!act;$('undo').disabled=!S.canUndo||!meS().team;$('new').disabled=!meS().team;
-  $('tl').value=String(S.tl);
-  const ct=myClueTime(),inp=$('sayt');inp.disabled=!ct;$('say').querySelector('button').disabled=!ct;$('say').classList.toggle('hot',ct);
-  inp.placeholder=ct?'Напиши подсказку: слово и число, например «Ганк 2»':isCap()?'Подсказку можно написать в начале своего хода':'Писать в чат могут только капитаны';
-  renderLog();tick();
+  $('tc').value=String(S.tc);$('tg').value=String(S.tg);
+  tick();
 }
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function tick(){
-  const el=$('timer');if(!el||!S||!S.tl)return;
-  const left=S.dl?Math.max(0,Math.ceil((S.dl-(Date.now()+off))/1000)):S.tl;
-  el.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(S.dl?'':' · ждём игроков');
-  el.classList.toggle('low',!!S.dl&&left<=10);
+  if(!S)return;
+  for(const t of ['r','d']){const el=$('tm-'+t);if(!el)continue;
+    const active=!res()&&S.turn===t;const dur=S.ph==='clue'?S.tc:S.tg;
+    let txt,run=false,low=false;
+    if(active&&S.dl){const left=Math.max(0,Math.ceil((S.dl-(Date.now()+off))/1000));txt=fmt(left)+' ⏰';run=true;low=left<=10}
+    else txt=(S.tg?fmt(S.tg):'∞')+' ⏰';
+    el.textContent=txt;el.className='tm'+(run?' run':'')+(low?' low':'');}
 }
 setInterval(tick,250);
 let tT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),3500)}
@@ -243,25 +215,26 @@ $('board').addEventListener('click',e=>{
   if(!S)return;
   const go=e.target.closest('.go');if(go){send({t:'open',i:+go.dataset.go});return}
   const c=e.target.closest('.c');if(!c)return;const i=+c.dataset.i;if(S.cards[i].o)return;
-  if(!canAct()){toast(!me.nick?'Сначала введи ник':res()?'Игра окончена — нажми «Новая игра»':!meS().team?'Сначала выбери команду: «Играть за Свет» или «Играть за Тьма»':meS().role==='cap'?'Ты капитан — слова выбирают игроки твоей команды. Нажми «Стать игроком», если хочешь выбирать сам':meS().team!==S.turn?'Сейчас ходит '+TN[S.turn]+'. Подожди свой ход':'Подожди подсказку капитана');return}
+  if(!canAct()){toast(!me.nick?'Сначала введи ник':res()?'Игра окончена — нажми «Новая игра»':!meS().team?'Сначала вступи в команду: «+ игрок» в колонке Света или Тьмы':meS().role==='cap'?'Капитан не выбирает слова — их выбирают игроки':meS().team!==S.turn?'Сейчас ходит '+TN[S.turn]+'. Подожди свой ход':'Подожди подсказку капитана');return}
   send({t:'pick',i});
 });
 $('board').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('c')){e.preventDefault();e.target.click()}});
-document.querySelector('.game').addEventListener('click',e=>{const b=e.target.closest('.tb button');if(!b)return;if(!me.nick){$('modal').classList.add('show');return}send({t:'join',team:b.dataset.t,role:b.dataset.r})});
+document.querySelector('.wrap').addEventListener('click',e=>{const b=e.target.closest('.tools button');if(!b)return;if(!me.nick){$('modal').classList.add('show');return}send({t:'join',team:b.dataset.t,role:b.dataset.r})});
+document.querySelector('.wrap').addEventListener('submit',e=>{const f=e.target.closest('.lg form');if(!f)return;e.preventDefault();const inp=f.querySelector('input');const t=inp.value.trim().slice(0,60);if(!t)return;if(send({t:'chat',text:t}))inp.value=''});
 $('pass').onclick=()=>{if(canAct())send({t:'pass'})};
 $('undo').onclick=()=>send({t:'undo'});
 let sure=0;
 $('new').onclick=()=>{const b=$('new');if(!sure){sure=setTimeout(()=>{sure=0;b.textContent='Новая игра'},3000);b.textContent='Точно? Нажми ещё раз';return}
   clearTimeout(sure);sure=0;b.textContent='Новая игра';send({t:'newgame'})};
-$('tl').onchange=()=>{const v=parseInt($('tl').value,10);if(!meS().team){toast('Чтобы менять таймер, выбери команду');if(S)$('tl').value=String(S.tl);return}send({t:'timer',tl:v})};
-$('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayt').value.trim().slice(0,200);if(!t)return;if(!me.nick){$('modal').classList.add('show');return}if(send({t:'chat',text:t}))$('sayt').value=''});
-$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(location.origin+location.pathname+'#'+room);b.textContent='Скопировано!'}catch(e){b.textContent=location.origin+location.pathname+'#'+room}setTimeout(()=>b.textContent='Скопировать ссылку',2500)};
+const tch=()=>{if(!meS().team){toast('Чтобы менять таймер, вступи в команду');if(S){$('tc').value=String(S.tc);$('tg').value=String(S.tg)}return}send({t:'timer',tc:+$('tc').value,tg:+$('tg').value})};
+$('tc').onchange=tch;$('tg').onchange=tch;
+$('copy').onclick=async()=>{const b=$('copy'),u=location.origin+location.pathname+'#'+room;try{await navigator.clipboard.writeText(u);b.textContent='скопировано!'}catch(e){b.textContent=u}setTimeout(()=>b.textContent='скопировать ссылку',2500)};
 $('me').onclick=()=>{$('nick').value=me.nick;$('modal').classList.add('show');$('nick').focus()};
 $('nickf').addEventListener('submit',e=>{e.preventDefault();const n=$('nick').value.trim().slice(0,20);if(!n)return;const first=!me.nick;me.nick=n;store.set('cnd-me',{id:me.id,nick:me.nick});
-  if(ws&&ws.readyState===1)ws.send(JSON.stringify(first?{t:'hello',id:me.id,nick:me.nick,team:'',role:'op',ver:VER}:{t:'nick',nick:n}));render()});
-function enter(r){room=r;S=null;lastS=null;lastLog='';$('code').textContent=r;$('jc').value='';render();connect()}
+  if(ws&&ws.readyState===1)ws.send(JSON.stringify(first?{t:'hello',id:me.id,nick:me.nick,team:'',role:'op',ver:VER}:{t:'nick',nick:n}));$('modal').classList.remove('show');render()});
+function enter(r){room=r;S=null;$('code').textContent=r;$('jc').value='';render();connect()}
 const go=s=>{if(location.hash.slice(1)===s)enter(s);else location.hash=s};
-$('join').addEventListener('submit',e=>{e.preventDefault();const s=$('jc').value.trim().toLowerCase();if(valid(s))go(s);else{$('jc').value='';$('jc').placeholder='3–12 букв/цифр'}});
+$('join').addEventListener('submit',e=>{e.preventDefault();const s=$('jc').value.trim().toLowerCase();if(valid(s))go(s);else{$('jc').value='';$('jc').placeholder='3–12 букв'}});
 window.addEventListener('hashchange',()=>{const s=location.hash.slice(1).toLowerCase();if(valid(s)&&s!==room)enter(s)});
 const h=location.hash.slice(1).toLowerCase();
 if(valid(h))enter(h);else{const s=newCode();try{history.replaceState(null,'','#'+s)}catch(e){}enter(s)}
