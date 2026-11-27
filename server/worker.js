@@ -2,9 +2,9 @@
 // Сервер хранит игру, проверяет правила, ведёт таймер и чат и рассылает состояние всем игрокам по WebSocket.
 import { DurableObject } from "cloudflare:workers";
 
-const VER = 9;
+const VER = 10;
 const WORDS = `Пудж Инвокер Тинкер Сларк Мипо Антимаг Джагернаут Кристалка Лина Лион Зевс Акс Бристл Тайд Энигма Медуза Фантомка Шейкер Течис Рики Снайпер Дровка Виндранжер Луна Мирана Хускар Тролль Урса Свен Кунка Слардар Ликан Пивовар Рубик Морф Террорблейд Войд Спектра Лешрак Шторм Эмбер Земеля Ворлок Вайпер Веник Некр Висп Тимбер Огр Пангольер Марс Дазл Омник Чен Энча Бэтрайдер Клинкз Аркан Мидас Аганим Блинк БКБ Рапира Сатаник Бутылка Сапоги Транквилы Мекан Пайп Хекс Радианс Баттерфляй Дагон Танго Фласка Кларити Даст Смок Телепорт Манта Дезолятор Скади Абиссал Линка Вангард Блейдмейл Глиммер Форс Еул Кираса Сердце Мьёльнир Шива Октарин Аегис Сыр Мид Лес Крип Фарм Ганк Пуш Руна Рошан Трон Вышка Барак Ластхит Денай Стак Курьер Байбек Керри Саппорт Хардлайн Изилайн Тильт Репорт Рампага Ульта Фонтан Таверна Скан Глиф Аутпост Лотос Торментор Вард Мут Пинг Пик Бан Драфт Шоп Сайдшоп ММР Калибровка Лоупул Батлпас Аркана Фид Смурф Хук Стан Сайленс Инвиз Ваншот Камбек Мегакрипы Река Нейтралка Дейзик Ланс Ферзь Сплитпуш Хайграунд Тиммейт Мана Реген Крит Уворот Баш Вампиризм Кулдаун Агро Бэкдор Тайминг Инициация Хилка Сейв Мета Нерф Апдейт Турнир Инвайт Чемпион Вейв Пул Кэмп Рандом Кайт Джангл Ротация`.split(/\s+/);
-const TIMERS = [0, 60, 90, 120, 180];
+const TIMERS = [0, 30, 45, 60, 90, 120, 180, 240];
 const TN = { r: "Свет", d: "Тьма" };
 const CN = { r: "Свет", d: "Тьма", n: "нейтральная", a: "Рошан!" };
 const tt = (x) => x === "r" || x === "d";
@@ -50,7 +50,7 @@ export class Room extends DurableObject {
 
   // ---------- состояние ----------
   init(room) {
-    if (!this.s) this.s = { room, g: 0, open: Array(25).fill(false), turn: null, hist: [], tl: 90, dl: 0, logs: [], roles: {}, ph: "clue", clue: null };
+    if (!this.s) this.s = { room, g: 0, open: Array(25).fill(false), turn: null, hist: [], tc: 120, tg: 60, dl: 0, logs: [], roles: {}, ph: "clue", clue: null };
     this.ensure();
   }
   ensure() {
@@ -58,6 +58,8 @@ export class Room extends DurableObject {
     if (!this.d || this.d.g !== s.g) this.d = { g: s.g, ...deal(s.room, s.g) };
     if (!tt(s.turn)) s.turn = this.d.first;
     if (s.ph !== "clue" && s.ph !== "guess") { s.ph = "guess"; s.clue = null; }
+    if (!TIMERS.includes(s.tc)) s.tc = 120;
+    if (!TIMERS.includes(s.tg)) s.tg = 60;
   }
   async save() { await this.ctx.storage.put("s", this.s); }
   left(t) { return this.d.key.filter((k, i) => k === t && !this.s.open[i]).length; }
@@ -88,7 +90,8 @@ export class Room extends DurableObject {
   }
   async resetTimer() {
     const s = this.s;
-    if (s.tl && this.anyTeam() && !this.result()) { s.dl = Date.now() + s.tl * 1000; await this.ctx.storage.setAlarm(s.dl); }
+    const dur = this.needClue() ? s.tc : s.tg;
+    if (dur && this.anyTeam() && !this.result()) { s.dl = Date.now() + dur * 1000; await this.ctx.storage.setAlarm(s.dl); }
     else { s.dl = 0; await this.ctx.storage.deleteAlarm(); }
   }
 
@@ -104,9 +107,9 @@ export class Room extends DurableObject {
     const s = this.s, res = this.result();
     const isCap = tt(a.team) && a.role === "cap";
     return {
-      t: "state", ver: VER, now: Date.now(), room: s.room, g: s.g, turn: s.turn, tl: s.tl, dl: s.dl, res,
+      t: "state", ver: VER, now: Date.now(), room: s.room, g: s.g, turn: s.turn, tc: s.tc, tg: s.tg, dl: s.dl, res,
       ph: this.needClue() ? "clue" : "guess", clue: s.clue,
-      left: { r: this.left("r"), d: this.left("d") },
+      left: { r: this.left("r"), d: this.left("d"), n: this.left("n") },
       cards: this.d.words.map((w, i) => ({ w, o: s.open[i], k: s.open[i] || res || isCap ? this.d.key[i] : null })),
       players: this.players().map((p) => ({ id: p.id, nick: p.nick, team: p.team, role: p.role, picks: p.picks || [] })),
       logs: s.logs, canUndo: s.hist.length > 0,
@@ -210,9 +213,10 @@ export class Room extends DurableObject {
       }
       case "timer": {
         if (!a.team) return this.err(ws, "Чтобы менять таймер, выбери команду");
-        if (!TIMERS.includes(m.tl)) return;
-        s.tl = m.tl; await this.resetTimer();
-        this.log("s", a.nick + (s.tl ? " ставит таймер: " + String(s.tl / 60).replace(".", ",") + " мин" : " выключает таймер"));
+        if (!TIMERS.includes(m.tc) || !TIMERS.includes(m.tg)) return;
+        s.tc = m.tc; s.tg = m.tg; await this.resetTimer();
+        const f = (x) => (x ? x + " с" : "без лимита");
+        this.log("s", a.nick + " меняет таймер: капитан " + f(s.tc) + ", отгадывание " + f(s.tg));
         changed = true; break;
       }
       case "chat": {
