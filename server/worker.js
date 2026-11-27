@@ -2,7 +2,7 @@
 // Сервер хранит игру, проверяет правила, ведёт таймер и чат и рассылает состояние всем игрокам по WebSocket.
 import { DurableObject } from "cloudflare:workers";
 
-const VER = 8;
+const VER = 9;
 const WORDS = `Пудж Инвокер Тинкер Сларк Мипо Антимаг Джагернаут Кристалка Лина Лион Зевс Акс Бристл Тайд Энигма Медуза Фантомка Шейкер Течис Рики Снайпер Дровка Виндранжер Луна Мирана Хускар Тролль Урса Свен Кунка Слардар Ликан Пивовар Рубик Морф Террорблейд Войд Спектра Лешрак Шторм Эмбер Земеля Ворлок Вайпер Веник Некр Висп Тимбер Огр Пангольер Марс Дазл Омник Чен Энча Бэтрайдер Клинкз Аркан Мидас Аганим Блинк БКБ Рапира Сатаник Бутылка Сапоги Транквилы Мекан Пайп Хекс Радианс Баттерфляй Дагон Танго Фласка Кларити Даст Смок Телепорт Манта Дезолятор Скади Абиссал Линка Вангард Блейдмейл Глиммер Форс Еул Кираса Сердце Мьёльнир Шива Октарин Аегис Сыр Мид Лес Крип Фарм Ганк Пуш Руна Рошан Трон Вышка Барак Ластхит Денай Стак Курьер Байбек Керри Саппорт Хардлайн Изилайн Тильт Репорт Рампага Ульта Фонтан Таверна Скан Глиф Аутпост Лотос Торментор Вард Мут Пинг Пик Бан Драфт Шоп Сайдшоп ММР Калибровка Лоупул Батлпас Аркана Фид Смурф Хук Стан Сайленс Инвиз Ваншот Камбек Мегакрипы Река Нейтралка Дейзик Ланс Ферзь Сплитпуш Хайграунд Тиммейт Мана Реген Крит Уворот Баш Вампиризм Кулдаун Агро Бэкдор Тайминг Инициация Хилка Сейв Мета Нерф Апдейт Турнир Инвайт Чемпион Вейв Пул Кэмп Рандом Кайт Джангл Ротация`.split(/\s+/);
 const TIMERS = [0, 60, 90, 120, 180];
 const TN = { r: "Свет", d: "Тьма" };
@@ -50,13 +50,14 @@ export class Room extends DurableObject {
 
   // ---------- состояние ----------
   init(room) {
-    if (!this.s) this.s = { room, g: 0, open: Array(25).fill(false), turn: null, hist: [], tl: 90, dl: 0, logs: [], roles: {} };
+    if (!this.s) this.s = { room, g: 0, open: Array(25).fill(false), turn: null, hist: [], tl: 90, dl: 0, logs: [], roles: {}, ph: "clue", clue: null };
     this.ensure();
   }
   ensure() {
     const s = this.s;
     if (!this.d || this.d.g !== s.g) this.d = { g: s.g, ...deal(s.room, s.g) };
     if (!tt(s.turn)) s.turn = this.d.first;
+    if (s.ph !== "clue" && s.ph !== "guess") { s.ph = "guess"; s.clue = null; }
   }
   async save() { await this.ctx.storage.put("s", this.s); }
   left(t) { return this.d.key.filter((k, i) => k === t && !this.s.open[i]).length; }
@@ -76,7 +77,8 @@ export class Room extends DurableObject {
     return [...m.values()];
   }
   capOf(t) { return this.players().find((p) => p.team === t && p.role === "cap"); }
-  bothTeams() { const p = this.players(); return p.some((x) => x.team === "r") && p.some((x) => x.team === "d"); }
+  anyTeam() { return this.players().some((x) => tt(x.team)); }
+  needClue() { return this.s.ph === "clue" && !!this.capOf(this.s.turn); }
   forId(id, fn) { for (const w of this.socks()) { const a = this.att(w); if (a.id === id) { fn(a); this.setAtt(w, a); } } }
   clearPicks() { for (const w of this.socks()) { const a = this.att(w); if (a.picks && a.picks.length) { a.picks = []; this.setAtt(w, a); } } }
   log(k, text, a, c = "") {
@@ -86,8 +88,15 @@ export class Room extends DurableObject {
   }
   async resetTimer() {
     const s = this.s;
-    if (s.tl && this.bothTeams() && !this.result()) { s.dl = Date.now() + s.tl * 1000; await this.ctx.storage.setAlarm(s.dl); }
+    if (s.tl && this.anyTeam() && !this.result()) { s.dl = Date.now() + s.tl * 1000; await this.ctx.storage.setAlarm(s.dl); }
     else { s.dl = 0; await this.ctx.storage.deleteAlarm(); }
+  }
+
+  async startTurn() {
+    const s = this.s;
+    s.ph = "clue"; s.clue = null;
+    this.clearPicks();
+    await this.resetTimer();
   }
 
   // ---------- рассылка ----------
@@ -96,6 +105,7 @@ export class Room extends DurableObject {
     const isCap = tt(a.team) && a.role === "cap";
     return {
       t: "state", ver: VER, now: Date.now(), room: s.room, g: s.g, turn: s.turn, tl: s.tl, dl: s.dl, res,
+      ph: this.needClue() ? "clue" : "guess", clue: s.clue,
       left: { r: this.left("r"), d: this.left("d") },
       cards: this.d.words.map((w, i) => ({ w, o: s.open[i], k: s.open[i] || res || isCap ? this.d.key[i] : null })),
       players: this.players().map((p) => ({ id: p.id, nick: p.nick, team: p.team, role: p.role, picks: p.picks || [] })),
@@ -125,8 +135,9 @@ export class Room extends DurableObject {
     if (!m || typeof m.t !== "string") return;
     const s = this.s, a = this.att(ws);
     const res = this.result();
-    const canAct = () => a.id && a.nick && a.team === s.turn && a.role === "op" && !this.result();
+    const canAct = () => a.id && a.nick && a.team === s.turn && a.role === "op" && !this.result() && !this.needClue();
     let changed = false;
+    if ((m.t === "pick" || m.t === "open") && s.ph === "clue" && !this.capOf(s.turn) && a.team === s.turn) s.ph = "guess";
 
     switch (m.t) {
       case "hello": {
@@ -137,7 +148,7 @@ export class Room extends DurableObject {
         if (a.role === "cap" && a.team) { const c = this.capOf(a.team); if (c && c.id !== a.id) a.role = "op"; }
         this.setAtt(ws, a);
         if (a.team) s.roles[a.id] = { team: a.team, role: a.role };
-        if (!s.dl && a.team && !res) { await this.resetTimer(); if (s.dl) this.log("s", "Таймер пошёл: " + String(s.tl / 60).replace(".", ",") + " мин на ход"); }
+        if (!s.dl && a.team && !res) await this.resetTimer();
         changed = true; break;
       }
       case "nick": {
@@ -152,7 +163,7 @@ export class Room extends DurableObject {
         if (role === "cap" && team) { const c = this.capOf(team); if (c && c.id !== a.id) return this.err(ws, "В этой команде уже есть капитан: " + c.nick); }
         this.forId(a.id, (x) => { x.team = team; x.role = role; x.picks = []; });
         if (team) s.roles[a.id] = { team, role }; else delete s.roles[a.id];
-        if (!s.dl && !res) { await this.resetTimer(); if (s.dl) this.log("s", "Таймер пошёл: " + String(s.tl / 60).replace(".", ",") + " мин на ход"); }
+        if (!s.dl && !res) await this.resetTimer();
         changed = true; break;
       }
       case "pick": {
@@ -163,7 +174,7 @@ export class Room extends DurableObject {
       }
       case "open": {
         const i = m.i;
-        if (!canAct()) return this.err(ws, "Сейчас не твой ход");
+        if (!canAct()) return this.err(ws, this.needClue() && a.team === s.turn ? "Подожди подсказку капитана" : "Сейчас не твой ход");
         if (!Number.isInteger(i) || i < 0 || i > 24 || s.open[i]) return;
         s.open[i] = true; s.hist.push({ i, turn: s.turn });
         const k = this.d.key[i];
@@ -172,13 +183,13 @@ export class Room extends DurableObject {
         this.clearPicks();
         const r2 = this.result();
         if (r2) { this.log("s", (r2.w === "r" ? "Победа Сил Света" : "Победа Сил Тьмы") + " — " + r2.why); s.dl = 0; await this.ctx.storage.deleteAlarm(); }
-        else await this.resetTimer();
+        else await this.startTurn();
         changed = true; break;
       }
       case "pass": {
         if (!canAct()) return;
         s.hist.push({ i: -1, turn: s.turn }); s.turn = other(s.turn);
-        this.clearPicks(); await this.resetTimer();
+        await this.startTurn();
         this.log("s", a.nick + " заканчивает ход. Ходит " + TN[s.turn]);
         changed = true; break;
       }
@@ -186,14 +197,14 @@ export class Room extends DurableObject {
         if (!a.team) return;
         const h = s.hist.pop(); if (!h) return;
         if (h.i >= 0) s.open[h.i] = false;
-        s.turn = h.turn; this.clearPicks(); await this.resetTimer();
+        s.turn = h.turn; await this.startTurn();
         this.log("s", a.nick + " отменяет последнее действие");
         changed = true; break;
       }
       case "newgame": {
         if (!a.team) return;
         s.g++; s.open = Array(25).fill(false); s.hist = []; s.turn = null; this.ensure();
-        this.clearPicks(); await this.resetTimer();
+        await this.startTurn();
         this.log("s", a.nick + " начинает новую игру");
         changed = true; break;
       }
@@ -206,8 +217,13 @@ export class Room extends DurableObject {
       }
       case "chat": {
         if (!a.id || !a.nick) return this.err(ws, "Сначала введи ник");
-        const text = cleanText(m.text, 200); if (!text) return;
-        this.log("c", text, a);
+        if (a.role !== "cap" || !tt(a.team)) return this.err(ws, "Писать в чат могут только капитаны");
+        if (res) return this.err(ws, "Игра окончена");
+        if (a.team !== s.turn) return this.err(ws, "Подсказку можно написать только в свой ход");
+        if (s.ph !== "clue") return this.err(ws, "Подсказка на этот ход уже есть");
+        const text = cleanText(m.text, 60); if (!text) return;
+        s.clue = text; s.ph = "guess"; this.clearPicks(); await this.resetTimer();
+        this.log("q", text, a);
         changed = true; break;
       }
       default: return;
@@ -223,9 +239,10 @@ export class Room extends DurableObject {
     if (!s.dl || this.result()) return;
     if (Date.now() < s.dl - 200) { await this.ctx.storage.setAlarm(s.dl); return; }
     const was = s.turn;
+    const phWas = this.needClue();
     s.hist.push({ i: -1, turn: s.turn }); s.turn = other(s.turn);
-    this.clearPicks(); await this.resetTimer();
-    this.log("s", "Время вышло: " + TN[was] + " не успели. Ходит " + TN[s.turn]);
+    await this.startTurn();
+    this.log("s", "Время вышло: " + (phWas ? "капитан " + TN[was] + " не дал подсказку" : TN[was] + " не успели") + ". Ходит " + TN[s.turn]);
     await this.save();
     this.broadcast();
   }
