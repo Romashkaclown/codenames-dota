@@ -85,6 +85,8 @@ h1 span{color:var(--mute);font-weight:500}
 .tsel{display:flex;align-items:center;gap:6px;color:var(--mute);font:500 15px Oswald,sans-serif}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font:500 16px Oswald,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:8;max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
+.upd{position:fixed;left:0;right:0;top:0;z-index:10;background:var(--dire);color:#fff;padding:10px 16px;display:none;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font:500 17px Oswald,sans-serif;text-align:center}
+.upd.show{display:flex}.upd button{min-height:40px;border-radius:9px;border:0;background:#fff;color:var(--dire2);font:600 16px Oswald,sans-serif;padding:0 14px;cursor:pointer}
 .tsel select{min-height:36px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px Oswald,sans-serif;padding:0 8px}
 .help{margin-top:18px;color:var(--mute);font-size:15px;max-width:75ch}.help b{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
@@ -124,11 +126,13 @@ h1 span{color:var(--mute);font-weight:500}
   <p class="help"><b>Как играть.</b> Скинь друзьям ссылку. Каждый вводит ник и выбирает команду: Силы Света (зелёные) или Силы Тьмы (красные); в каждой команде один капитан. Капитан видит цвета карт и пишет в чат подсказку: одно слово и число, его сообщения выделены. Игроки его команды нажимают на слова — все видят, кто что выбрал, — и открывают карту кнопкой ✓. За ход команда открывает только одно слово, после этого ход переходит к соперникам. Бежевые — нейтральные крипы, чёрная — Рошан: открыл его — команда сразу проиграла. Первой ходит команда, у которой 9 слов. Если включён таймер, после него ход переходит сам. В чате видно все сообщения и открытые карты.</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="upd" id="upd" role="alert">Сайт обновился — обнови страницу, чтобы у всех были одинаковые правила <button id="updb">Обновить</button></div>
 <div class="modal" id="modal"><form id="nickf"><h2>Как тебя зовут?</h2><input id="nick" maxlength="20" placeholder="Ник" autocomplete="nickname" required><button class="btn main">Играть</button></form></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const WORDS=`Пудж Инвокер Тинкер Сларк Мипо Антимаг Джагернаут Кристалка Лина Лион Зевс Акс Бристл Тайд Энигма Медуза Фантомка Шейкер Течис Рики Снайпер Дровка Виндранжер Луна Мирана Хускар Тролль Урса Свен Кунка Слардар Ликан Пивовар Рубик Морф Террорблейд Войд Спектра Лешрак Шторм Эмбер Земеля Ворлок Вайпер Веник Некр Висп Тимбер Огр Пангольер Марс Дазл Омник Чен Энча Бэтрайдер Клинкз Аркан Мидас Аганим Блинк БКБ Рапира Сатаник Бутылка Сапоги Транквилы Мекан Пайп Хекс Радианс Баттерфляй Дагон Танго Фласка Кларити Даст Смок Телепорт Манта Дезолятор Скади Абиссал Линка Вангард Блейдмейл Глиммер Форс Еул Кираса Сердце Мьёльнир Шива Октарин Аегис Сыр Мид Лес Крип Фарм Ганк Пуш Руна Рошан Трон Вышка Барак Ластхит Денай Стак Курьер Байбек Керри Саппорт Хардлайн Изилайн Тильт Репорт Рампага Ульта Фонтан Таверна Скан Глиф Аутпост Лотос Торментор Вард Мут Пинг Пик Бан Драфт Шоп Сайдшоп ММР Калибровка Лоупул Батлпас Аркана Фид Смурф Хук Стан Сайленс Инвиз Ваншот Камбек Мегакрипы Река Нейтралка Дейзик Ланс Ферзь Сплитпуш Хайграунд Тиммейт Мана Реген Крит Уворот Баш Вампиризм Кулдаун Агро Бэкдор Тайминг Инициация Хилка Сейв Мета Нерф Апдейт Турнир Инвайт Чемпион Вейв Пул Кэмп Рандом Кайт Джангл Ротация`.split(/\s+/);
+const VER=7;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -148,22 +152,22 @@ const players=new Map();
 let lastS=null;
 function deal(){const r=rng(hashStr(st.room+':'+st.g));st.words=shuffle([...new Set(WORDS)],r).slice(0,25);st.first=r()<.5?'r':'d';st.key=shuffle([...Array(9).fill(st.first),...Array(8).fill(other(st.first)),...Array(7).fill('n'),'a'],r)}
 function fresh(g){st.g=g;deal();st.open=Array(25).fill(false);st.hist=[];st.turn=st.first;st.clue=null;st.last=-1}
-const snap=()=>({g:st.g,open:st.open.map(x=>x?1:0).join(''),hist:st.hist,turn:st.turn,clue:st.clue,v:st.v,ts:st.ts,tl:st.tl,dl:st.dl});
+const snap=()=>({ver:VER,by:me.id,g:st.g,open:st.open.map(x=>x?1:0).join(''),hist:st.hist,turn:st.turn,clue:st.clue,v:st.v,ts:st.ts,tl:st.tl,dl:st.dl});
 const resetT=()=>{st.dl=st.tl?Date.now()+st.tl*1000:0};
 function clean(d){
   if(!d||!Number.isInteger(d.g)||d.g<0||typeof d.open!=='string'||!/^[01]{25}$/.test(d.open)||!tt(d.turn)||!Array.isArray(d.hist)||d.hist.length>80)return null;
   const cc=c=>c&&typeof c.w==='string'&&c.w.trim()&&Number.isInteger(c.n)&&c.n>=0&&c.n<=9&&tt(c.t)?{w:c.w.trim().slice(0,24),n:c.n,t:c.t}:null;
-  return{g:d.g,open:[...d.open].map(c=>c==='1'),turn:d.turn,clue:cc(d.clue),v:Number.isInteger(d.v)?d.v:0,ts:+d.ts||0,tl:Number.isInteger(d.tl)&&d.tl>=0&&d.tl<=600?d.tl:0,dl:+d.dl>0?+d.dl:0,
+  return{ver:Number.isInteger(d.ver)?d.ver:0,by:typeof d.by==='string'?d.by.slice(0,16):'',g:d.g,open:[...d.open].map(c=>c==='1'),turn:d.turn,clue:cc(d.clue),v:Number.isInteger(d.v)?d.v:0,ts:+d.ts||0,tl:Number.isInteger(d.tl)&&d.tl>=0&&d.tl<=600?d.tl:0,dl:+d.dl>0?+d.dl:0,
     hist:d.hist.filter(h=>h&&Number.isInteger(h.i)&&h.i>=-1&&h.i<25&&tt(h.t)&&tt(h.prev)).map(h=>({i:h.i,t:h.t,prev:h.prev,c:cc(h.c)}))};
 }
 function adopt(d){
   const turnWas=st.turn,before=st.open.slice(),gWas=st.g;
   if(d.g!==st.g){st.g=d.g;deal()}
-  st.open=d.open;st.hist=d.hist;st.turn=d.turn;st.clue=d.clue;st.v=d.v;st.ts=d.ts;st.tl=d.tl;st.dl=d.dl;
+  st.by=d.by;st.open=d.open;st.hist=d.hist;st.turn=d.turn;st.clue=d.clue;st.v=d.v;st.ts=d.ts;st.tl=d.tl;st.dl=d.dl;
   st.last=d.g===gWas?st.open.findIndex((o,i)=>o&&!before[i]):-1;
   if(d.g!==gWas||d.turn!==turnWas){me.picks=[];pubMe()}
 }
-function commit(){st.v++;st.ts=Date.now();store.set('cnd-s-'+st.room,snap());pub(T()+'s',snap())}
+function commit(){if(outdated){toast('Сначала обнови страницу');return}st.by=me.id;st.v++;st.ts=Date.now();store.set('cnd-s-'+st.room,snap());pub(T()+'s',snap())}
 const T=()=>'cnd2/'+st.room+'/';
 let cli=null,k=0,fails=0;
 function pub(topic,obj,keep=true){if(cli&&cli.connected)cli.publish(topic,obj===''?'':JSON.stringify(obj),{retain:keep,qos:1})}
@@ -183,16 +187,17 @@ function renderLog(){
     `<span class="sys">${esc(e.text)}</span>`}</p>`).join(''):'<p class="empty">Пока пусто. Пиши сюда свои версии.</p>';
   if(near)el.scrollTop=el.scrollHeight;
 }
-const myRec=()=>({nick:me.nick,team:me.team,role:me.role,picks:me.picks,t:Date.now()});
+const myRec=()=>({ver:VER,nick:me.nick,team:me.team,role:me.role,picks:me.picks,t:Date.now()});
 function pubMe(){if(!me.nick)return;players.set(me.id,myRec());store.set('cnd-r-'+st.room,{team:me.team,role:me.role});pub(T()+'p/'+me.id,myRec())}
 function cleanP(p){
   if(!p||typeof p.nick!=='string'||!p.nick.trim())return null;
+  if(Number.isInteger(p.ver)&&p.ver>VER)needUpdate();
   return{nick:p.nick.trim().slice(0,20),team:tt(p.team)?p.team:'',role:p.role==='cap'?'cap':'op',t:+p.t||0,
     picks:Array.isArray(p.picks)?p.picks.filter(i=>Number.isInteger(i)&&i>=0&&i<25).slice(0,25):[]};
 }
 function onMsg(topic,buf){
   const base=T();if(!topic.startsWith(base))return;const rest=topic.slice(base.length),s=String(buf);
-  if(rest==='s'){let d;try{d=clean(JSON.parse(s))}catch(e){return}if(!d)return;
+  if(rest==='s'){let d;try{d=clean(JSON.parse(s))}catch(e){return}if(!d)return;if(d.ver>VER){needUpdate();return}
     if(d.v>st.v||(d.v===st.v&&d.ts>st.ts)){adopt(d);store.set('cnd-s-'+st.room,snap());render()}
     else if(d.v<st.v&&st.v>0)pub(base+'s',snap());return}
   if(rest==='m'){try{addLog([JSON.parse(s)])}catch(e){}return}
@@ -303,10 +308,11 @@ function tick(){
   const el=$('timer');if(!el||!st.tl)return;const res=result();
   let left=st.dl?Math.max(0,Math.ceil((st.dl-Date.now())/1000)):st.tl;
   el.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(st.dl?'':' · ждём игроков в обеих командах');el.classList.toggle('low',!!st.dl&&left<=10);
-  if(!res&&!st.dl&&me.team&&!tick.s){const L=live();if(L.some(([,p])=>p.team==='r')&&L.some(([,p])=>p.team==='d')){const v=st.v;tick.s=1;setTimeout(()=>{tick.s=0;
+  if(!res&&!st.dl&&me.team&&!tick.s&&!outdated){const L=live();if(L.some(([,p])=>p.team==='r')&&L.some(([,p])=>p.team==='d')){const v=st.v;tick.s=1;setTimeout(()=>{tick.s=0;
     if(st.v!==v||st.dl||!st.tl||result())return;resetT();commit();say('s','Таймер пошёл: '+Math.round(st.tl/60*10)/10+' мин на ход');render()},300+Math.random()*1500)}}
-  if(!res&&st.dl&&Date.now()>st.dl&&me.team&&!tick.p){const v=st.v;tick.p=1;setTimeout(()=>{tick.p=0;
-    if(st.v!==v||!st.dl||Date.now()<=st.dl||result())return;
+  const auth=st.by===me.id||!live().some(([id])=>id===st.by);
+  if(!res&&st.dl&&auth&&Date.now()>st.dl+(st.by===me.id?0:4000)&&me.team&&!tick.p&&!outdated){const v=st.v;tick.p=1;setTimeout(()=>{tick.p=0;
+    if(st.v!==v||!st.dl||Date.now()<=st.dl||result()||outdated)return;
     st.hist.push({i:-1,t:st.turn,prev:st.turn,c:st.clue});const was=st.turn;st.turn=other(st.turn);st.clue=null;resetT();me.picks=[];commit();pubMe();
     say('s','Время вышло: '+TN[was]+' не успели. Ходит '+TN[st.turn]);render()},300+Math.random()*1500)}
 }
@@ -314,6 +320,8 @@ setInterval(tick,250);
 $('tl').onchange=()=>{if(!me.team){toast('Чтобы менять таймер, выбери команду');$('tl').value=String(st.tl);return}const v=parseInt($('tl').value,10);st.tl=[0,60,90,120,180].includes(v)?v:0;resetT();commit();
   say('s',me.nick+(st.tl?' ставит таймер: '+$('tl').selectedOptions[0].textContent:' выключает таймер'));render()};
 $('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayt').value.trim().slice(0,200);if(!t||!me.nick)return;say('c',t);$('sayt').value=''});
+let outdated=false;function needUpdate(){if(outdated)return;outdated=true;$('upd').classList.add('show')}
+$('updb').onclick=()=>{location.href=location.pathname+'?v='+Date.now()+location.hash};
 let tT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),3500)}
 let sure=0;
 $('new').onclick=()=>{if(!me.team)return;const b=$('new');if(!sure){sure=setTimeout(()=>{sure=0;b.textContent='Новая игра'},3000);b.textContent='Точно? Нажми ещё раз';return}
