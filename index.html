@@ -85,7 +85,7 @@ h1 span{color:var(--mute);font-weight:500}
 .tsel{display:flex;align-items:center;gap:6px;color:var(--mute);font:500 15px Oswald,sans-serif}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font:500 16px Oswald,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:8;max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
-.tsel select{min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px Oswald,sans-serif;padding:0 8px}
+.tsel select{min-height:36px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px Oswald,sans-serif;padding:0 8px}
 .help{margin-top:18px;color:var(--mute);font-size:15px;max-width:75ch}.help b{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .modal.show{display:flex}
@@ -100,7 +100,7 @@ h1 span{color:var(--mute);font-weight:500}
 <div class="wrap">
   <div class="top">
     <h1>Codenames <span>· Dota 2</span></h1>
-    <div class="meta"><span>Комната: <b id="code">—</b></span><span id="net" class="net">● подключение…</span><button class="me" id="me" title="Сменить ник">Ник: —</button></div>
+    <div class="meta"><span>Комната: <b id="code">—</b></span><span id="net" class="net">● подключение…</span><label class="tsel">Таймер <select id="tl"><option value="0">выкл</option><option value="60">1 мин</option><option value="90">1,5 мин</option><option value="120">2 мин</option><option value="180">3 мин</option></select></label><button class="me" id="me" title="Сменить ник">Ник: —</button></div>
   </div>
   <div class="game">
     <section class="team r" id="tr"></section>
@@ -119,7 +119,6 @@ h1 span{color:var(--mute);font-weight:500}
     <button class="btn" id="undo">Отменить</button>
     <button class="btn" id="new">Новая игра</button>
     <button class="btn" id="copy">Скопировать ссылку</button>
-    <label class="tsel">Таймер <select id="tl"><option value="0">выкл</option><option value="60">1 мин</option><option value="90">1,5 мин</option><option value="120">2 мин</option><option value="180">3 мин</option></select></label>
     <form class="join" id="join"><input id="jc" placeholder="комната" maxlength="12" aria-label="Код комнаты" autocomplete="off"><button class="btn">Войти</button></form>
   </div>
   <p class="help"><b>Как играть.</b> Скинь друзьям ссылку. Каждый вводит ник и выбирает команду: Силы Света (зелёные) или Силы Тьмы (красные); в каждой команде один капитан. Капитан видит цвета карт и пишет в чат подсказку: одно слово и число, его сообщения выделены. Игроки его команды нажимают на слова — все видят, кто что выбрал, — и открывают карту кнопкой ✓. Угадал своё слово — ходишь дальше, промахнулся — ход переходит. Бежевые — нейтральные крипы, чёрная — Рошан: открыл его — команда сразу проиграла. Первой ходит команда, у которой 9 слов. Если включён таймер, после него ход переходит сам. В чате видно все сообщения и открытые карты.</p>
@@ -219,7 +218,7 @@ function enter(room){
   if(st.room&&cli&&cli.connected)pub(T()+'p/'+me.id,'');
   st.room=room;st.v=0;st.ts=0;players.clear();logs=[];const sl=store.get('cnd-l-'+room);if(Array.isArray(sl))addLog(sl);renderLog();
   const sv=store.get('cnd-s-'+room),d=sv&&clean(sv);
-  fresh(d?d.g:0);if(d)adopt(d);st.last=-1;
+  fresh(d?d.g:0);st.tl=90;st.dl=0;if(d)adopt(d);st.last=-1;
   const r=store.get('cnd-r-'+room)||{};me.team=tt(r.team)?r.team:'';me.role=r.role==='cap'?'cap':'op';me.picks=[];
   $('code').textContent=room;$('jc').value='';render();connect();
 }
@@ -263,7 +262,7 @@ function render(){
     if(!me.team)s+=`<span style="color:var(--mute);font-size:15px">Выбери команду, чтобы играть</span>`;
   }
   if(s!==lastS){$('status').innerHTML=s;lastS=s}
-  $('tl').value=String(st.tl);$('tl').disabled=!me.team;tick();
+  $('tl').value=String(st.tl);tick();
   const pk={};live().forEach(([id,p])=>{if(p.team===st.turn&&p.role==='op')p.picks.forEach(i=>{if(!st.open[i])(pk[i]=pk[i]||[]).push(p)})});
   const act=canAct();
   $('board').className='board'+(isCap()||res?' cap':'');
@@ -303,14 +302,16 @@ $('undo').onclick=()=>{if(!me.team)return;const h=st.hist.pop();if(!h)return;if(
 function tick(){
   const el=$('timer');if(!el||!st.tl)return;const res=result();
   let left=st.dl?Math.max(0,Math.ceil((st.dl-Date.now())/1000)):st.tl;
-  el.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');el.classList.toggle('low',left<=10);
+  el.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(st.dl?'':' · ждём игроков в обеих командах');el.classList.toggle('low',!!st.dl&&left<=10);
+  if(!res&&!st.dl&&me.team&&!tick.s){const L=live();if(L.some(([,p])=>p.team==='r')&&L.some(([,p])=>p.team==='d')){const v=st.v;tick.s=1;setTimeout(()=>{tick.s=0;
+    if(st.v!==v||st.dl||!st.tl||result())return;resetT();commit();say('s','Таймер пошёл: '+Math.round(st.tl/60*10)/10+' мин на ход');render()},300+Math.random()*1500)}}
   if(!res&&st.dl&&Date.now()>st.dl&&me.team&&!tick.p){const v=st.v;tick.p=1;setTimeout(()=>{tick.p=0;
     if(st.v!==v||!st.dl||Date.now()<=st.dl||result())return;
     st.hist.push({i:-1,t:st.turn,prev:st.turn,c:st.clue});const was=st.turn;st.turn=other(st.turn);st.clue=null;resetT();me.picks=[];commit();pubMe();
     say('s','Время вышло: '+TN[was]+' не успели. Ходит '+TN[st.turn]);render()},300+Math.random()*1500)}
 }
 setInterval(tick,250);
-$('tl').onchange=()=>{if(!me.team)return;const v=parseInt($('tl').value,10);st.tl=[0,60,90,120,180].includes(v)?v:0;resetT();commit();
+$('tl').onchange=()=>{if(!me.team){toast('Чтобы менять таймер, выбери команду');$('tl').value=String(st.tl);return}const v=parseInt($('tl').value,10);st.tl=[0,60,90,120,180].includes(v)?v:0;resetT();commit();
   say('s',me.nick+(st.tl?' ставит таймер: '+$('tl').selectedOptions[0].textContent:' выключает таймер'));render()};
 $('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayt').value.trim().slice(0,200);if(!t||!me.nick)return;say('c',t);$('sayt').value=''});
 let tT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),3500)}
