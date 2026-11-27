@@ -175,7 +175,7 @@ function render(){
   if(r){m.textContent=(r.w==='r'?'Победа Сил Света':'Победа Сил Тьмы')+' — '+r.why;m.style.color=r.w==='r'?'var(--r)':'var(--d)'}
   let st='';
   if(!r){const cp=capOf(S.turn);
-    st=`Ходит <b style="color:var(--${S.turn})">${TF[S.turn]}</b>`;
+    st=`Ходят <b style="color:var(--${S.turn})">${TF[S.turn]}</b>`;
     if(S.ph==='clue')st+=clueTime(S.turn)?' — напиши подсказку внизу своей колонки':` — капитан ${cp?esc(cp.nick):''} думает…`;
     else if(S.clue)st+=`<span class="clue">${esc(S.clue)}</span>`;
     if(!meS().team)st+=` <span style="color:var(--mute)">· нажми «+ игрок», чтобы играть</span>`;}
