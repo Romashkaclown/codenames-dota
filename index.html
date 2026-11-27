@@ -121,7 +121,7 @@ h1 span{color:var(--mute);font-weight:500}
     <button class="btn" id="copy">Скопировать ссылку</button>
     <form class="join" id="join"><input id="jc" placeholder="комната" maxlength="12" aria-label="Код комнаты" autocomplete="off"><button class="btn">Войти</button></form>
   </div>
-  <p class="help"><b>Как играть.</b> Скинь друзьям ссылку. Каждый вводит ник и выбирает команду: Силы Света (зелёные) или Силы Тьмы (красные); в каждой команде один капитан. Капитан видит цвета карт и пишет в чат подсказку: одно слово и число, его сообщения выделены. Игроки его команды нажимают на слова — все видят, кто что выбрал, — и открывают карту кнопкой ✓. Угадал своё слово — ходишь дальше, промахнулся — ход переходит. Бежевые — нейтральные крипы, чёрная — Рошан: открыл его — команда сразу проиграла. Первой ходит команда, у которой 9 слов. Если включён таймер, после него ход переходит сам. В чате видно все сообщения и открытые карты.</p>
+  <p class="help"><b>Как играть.</b> Скинь друзьям ссылку. Каждый вводит ник и выбирает команду: Силы Света (зелёные) или Силы Тьмы (красные); в каждой команде один капитан. Капитан видит цвета карт и пишет в чат подсказку: одно слово и число, его сообщения выделены. Игроки его команды нажимают на слова — все видят, кто что выбрал, — и открывают карту кнопкой ✓. За ход команда открывает только одно слово, после этого ход переходит к соперникам. Бежевые — нейтральные крипы, чёрная — Рошан: открыл его — команда сразу проиграла. Первой ходит команда, у которой 9 слов. Если включён таймер, после него ход переходит сам. В чате видно все сообщения и открытые карты.</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal" id="modal"><form id="nickf"><h2>Как тебя зовут?</h2><input id="nick" maxlength="20" placeholder="Ник" autocomplete="nickname" required><button class="btn main">Играть</button></form></div>
@@ -277,14 +277,14 @@ function render(){
 function reveal(i){
   if(!canAct()||st.open[i])return;
   st.open[i]=true;st.hist.push({i,t:st.turn,prev:st.turn,c:st.clue});st.last=i;
-  const kk=st.key[i];if(kk!==st.turn&&kk!=='a'){st.turn=other(st.turn);st.clue=null;resetT()}
+  const kk=st.key[i];if(kk!=='a'){st.turn=other(st.turn);st.clue=null;resetT()}
   me.picks=[];commit();pubMe();say('o',st.words[i],kk);render();
 }
 $('board').addEventListener('click',e=>{
   const go=e.target.closest('.go');if(go){reveal(+go.dataset.go);return}
   const c=e.target.closest('.c');if(!c)return;const i=+c.dataset.i;if(st.open[i])return;
   if(!canAct()){toast(!me.nick?'Сначала введи ник':result()?'Игра окончена — нажми «Новая игра»':!me.team?'Сначала выбери команду: кнопка «Играть за Свет» или «Играть за Тьма»':me.role==='cap'?'Ты капитан — слова выбирают игроки твоей команды. Нажми «Стать игроком», если хочешь выбирать сам':'Сейчас ходит '+TN[st.turn]+'. Подожди свой ход');return}
-  me.picks=me.picks.includes(i)?me.picks.filter(x=>x!==i):[...me.picks,i];pubMe();render();
+  me.picks=me.picks.includes(i)?[]:[i];pubMe();render();
 });
 $('board').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('c')){e.preventDefault();e.target.click()}});
 document.querySelector('.game').addEventListener('click',e=>{
