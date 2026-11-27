@@ -44,7 +44,7 @@ h1 span{color:var(--mute);font-weight:500}
 .cf input[name=w]{width:170px}.cf input[name=n]{width:64px}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1vw,9px);padding:clamp(6px,1.2vw,12px);border-radius:16px;background:var(--bg2);border:1px solid var(--edge)}
 .c{position:relative;aspect-ratio:1.45;border-radius:10px;cursor:default;background:linear-gradient(180deg,var(--tile),var(--tile2));color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 0 var(--edge),0 5px 10px rgba(0,0,0,.18);font:600 clamp(11px,1.6vw,18px)/1.05 Oswald,sans-serif;text-transform:uppercase;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;transition:transform .15s,background .3s,color .3s;user-select:none}
-.c.can{cursor:pointer}.c.can:hover{transform:translateY(-2px)}.c:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.c:not(.open){cursor:pointer}.c.can:hover{transform:translateY(-2px)}.c:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .c.mine{box-shadow:0 0 0 3px var(--ink),0 5px 10px rgba(0,0,0,.18)}
 .c::after{content:"";position:absolute;left:6px;right:6px;bottom:5px;height:3px;border-radius:2px;background:transparent}
 .cap .c.k-r::after{background:var(--rad)}.cap .c.k-d::after{background:var(--dire)}.cap .c.k-n::after{background:var(--neu)}.cap .c.k-a::after{background:var(--ass);height:5px}
@@ -83,6 +83,8 @@ h1 span{color:var(--mute);font-weight:500}
 .say{display:flex;gap:8px;padding:10px;border-top:1px solid var(--edge)}
 .say input{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px "PT Sans",sans-serif;padding:0 12px}
 .tsel{display:flex;align-items:center;gap:6px;color:var(--mute);font:500 15px Oswald,sans-serif}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font:500 16px Oswald,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:8;max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
 .tsel select{min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:16px Oswald,sans-serif;padding:0 8px}
 .help{margin-top:18px;color:var(--mute);font-size:15px;max-width:75ch}.help b{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
@@ -122,6 +124,7 @@ h1 span{color:var(--mute);font-weight:500}
   </div>
   <p class="help"><b>Как играть.</b> Скинь друзьям ссылку. Каждый вводит ник и выбирает команду: Силы Света (зелёные) или Силы Тьмы (красные); в каждой команде один капитан. Капитан видит цвета карт и пишет в чат подсказку: одно слово и число, его сообщения выделены. Игроки его команды нажимают на слова — все видят, кто что выбрал, — и открывают карту кнопкой ✓. Угадал своё слово — ходишь дальше, промахнулся — ход переходит. Бежевые — нейтральные крипы, чёрная — Рошан: открыл его — команда сразу проиграла. Первой ходит команда, у которой 9 слов. Если включён таймер, после него ход переходит сам. В чате видно все сообщения и открытые карты.</p>
 </div>
+<div class="toast" id="toast" role="status"></div>
 <div class="modal" id="modal"><form id="nickf"><h2>Как тебя зовут?</h2><input id="nick" maxlength="20" placeholder="Ник" autocomplete="nickname" required><button class="btn main">Играть</button></form></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -266,7 +269,7 @@ function render(){
   $('board').className='board'+(isCap()||res?' cap':'');
   $('board').innerHTML=st.words.map((w,i)=>{
     const mine=act&&me.picks.includes(i)&&!st.open[i];
-    return `<div class="c k-${st.key[i]}${st.open[i]?' open':''}${act&&!st.open[i]?' can':''}${mine?' mine':''}${i===st.last?' last':''}" data-i="${i}" role="button" tabindex="${act&&!st.open[i]?0:-1}">
+    return `<div class="c k-${st.key[i]}${st.open[i]?' open':''}${act&&!st.open[i]?' can':''}${mine?' mine':''}${i===st.last?' last':''}" data-i="${i}" role="button" tabindex="${st.open[i]?-1:0}">
     <div class="picks">${(pk[i]||[]).map(p=>`<i class="${p.team}">${esc(p.nick)}</i>`).join('')}</div>
     <span class="w">${esc(w)}</span>${mine?`<button class="go" data-go="${i}" title="Открыть карту" aria-label="Открыть ${esc(w)}">✓</button>`:''}</div>`}).join('');
   $('pass').disabled=!act;$('undo').disabled=!st.hist.length||!me.team;$('new').disabled=!me.team;
@@ -280,7 +283,8 @@ function reveal(i){
 }
 $('board').addEventListener('click',e=>{
   const go=e.target.closest('.go');if(go){reveal(+go.dataset.go);return}
-  const c=e.target.closest('.c');if(!c||!canAct())return;const i=+c.dataset.i;if(st.open[i])return;
+  const c=e.target.closest('.c');if(!c)return;const i=+c.dataset.i;if(st.open[i])return;
+  if(!canAct()){toast(!me.nick?'Сначала введи ник':result()?'Игра окончена — нажми «Новая игра»':!me.team?'Сначала выбери команду: кнопка «Играть за Свет» или «Играть за Тьма»':me.role==='cap'?'Ты капитан — слова выбирают игроки твоей команды. Нажми «Стать игроком», если хочешь выбирать сам':'Сейчас ходит '+TN[st.turn]+'. Подожди свой ход');return}
   me.picks=me.picks.includes(i)?me.picks.filter(x=>x!==i):[...me.picks,i];pubMe();render();
 });
 $('board').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('c')){e.preventDefault();e.target.click()}});
@@ -309,6 +313,7 @@ setInterval(tick,250);
 $('tl').onchange=()=>{if(!me.team)return;const v=parseInt($('tl').value,10);st.tl=[0,60,90,120,180].includes(v)?v:0;resetT();commit();
   say('s',me.nick+(st.tl?' ставит таймер: '+$('tl').selectedOptions[0].textContent:' выключает таймер'));render()};
 $('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayt').value.trim().slice(0,200);if(!t||!me.nick)return;say('c',t);$('sayt').value=''});
+let tT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),3500)}
 let sure=0;
 $('new').onclick=()=>{if(!me.team)return;const b=$('new');if(!sure){sure=setTimeout(()=>{sure=0;b.textContent='Новая игра'},3000);b.textContent='Точно? Нажми ещё раз';return}
   clearTimeout(sure);sure=0;b.textContent='Новая игра';fresh(st.g+1);resetT();me.picks=[];commit();pubMe();say('s',me.nick+' начинает новую игру');render()};
