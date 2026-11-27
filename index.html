@@ -128,212 +128,133 @@ h1 span{color:var(--mute);font-weight:500}
 <div class="toast" id="toast" role="status"></div>
 <div class="upd" id="upd" role="alert">Сайт обновился — обнови страницу, чтобы у всех были одинаковые правила <button id="updb">Обновить</button></div>
 <div class="modal" id="modal"><form id="nickf"><h2>Как тебя зовут?</h2><input id="nick" maxlength="20" placeholder="Ник" autocomplete="nickname" required><button class="btn main">Играть</button></form></div>
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
-const WORDS=`Пудж Инвокер Тинкер Сларк Мипо Антимаг Джагернаут Кристалка Лина Лион Зевс Акс Бристл Тайд Энигма Медуза Фантомка Шейкер Течис Рики Снайпер Дровка Виндранжер Луна Мирана Хускар Тролль Урса Свен Кунка Слардар Ликан Пивовар Рубик Морф Террорблейд Войд Спектра Лешрак Шторм Эмбер Земеля Ворлок Вайпер Веник Некр Висп Тимбер Огр Пангольер Марс Дазл Омник Чен Энча Бэтрайдер Клинкз Аркан Мидас Аганим Блинк БКБ Рапира Сатаник Бутылка Сапоги Транквилы Мекан Пайп Хекс Радианс Баттерфляй Дагон Танго Фласка Кларити Даст Смок Телепорт Манта Дезолятор Скади Абиссал Линка Вангард Блейдмейл Глиммер Форс Еул Кираса Сердце Мьёльнир Шива Октарин Аегис Сыр Мид Лес Крип Фарм Ганк Пуш Руна Рошан Трон Вышка Барак Ластхит Денай Стак Курьер Байбек Керри Саппорт Хардлайн Изилайн Тильт Репорт Рампага Ульта Фонтан Таверна Скан Глиф Аутпост Лотос Торментор Вард Мут Пинг Пик Бан Драфт Шоп Сайдшоп ММР Калибровка Лоупул Батлпас Аркана Фид Смурф Хук Стан Сайленс Инвиз Ваншот Камбек Мегакрипы Река Нейтралка Дейзик Ланс Ферзь Сплитпуш Хайграунд Тиммейт Мана Реген Крит Уворот Баш Вампиризм Кулдаун Агро Бэкдор Тайминг Инициация Хилка Сейв Мета Нерф Апдейт Турнир Инвайт Чемпион Вейв Пул Кэмп Рандом Кайт Джангл Ротация`.split(/\s+/);
-const VER=7;
+const SERVER='wss://codenames-dota.arthasqwerty228.workers.dev/ws';
+const VER=8;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const tt=x=>x==='r'||x==='d';const other=t=>t==='r'?'d':'r';
+const tt=x=>x==='r'||x==='d';
 const TN={r:'Свет',d:'Тьма'};
-const hashStr=s=>{let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0};
-const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const shuffle=(arr,r)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const CN={r:'Свет',d:'Тьма',n:'нейтральная',a:'Рошан!'};
 const newCode=()=>Math.random().toString(36).slice(2,7).padEnd(5,'x');
 const valid=s=>/^[a-z0-9]{3,12}$/.test(s);
 const saved0=store.get('cnd-me')||{};
-const me={id:/^[a-z0-9]{6,16}$/.test(saved0.id||'')?saved0.id:Math.random().toString(36).slice(2,12),nick:typeof saved0.nick==='string'?saved0.nick.slice(0,20):'',team:'',role:'op',picks:[]};
+const me={id:/^[a-z0-9]{6,16}$/.test(saved0.id||'')?saved0.id:Math.random().toString(36).slice(2,12),nick:typeof saved0.nick==='string'?saved0.nick.slice(0,20):''};
 store.set('cnd-me',{id:me.id,nick:me.nick});
-const st={room:'',g:0,words:[],key:[],first:'r',open:Array(25).fill(false),hist:[],turn:'r',clue:null,v:0,ts:0,last:-1,tl:0,dl:0};
-let logs=[];
-const players=new Map();
-let lastS=null;
-function deal(){const r=rng(hashStr(st.room+':'+st.g));st.words=shuffle([...new Set(WORDS)],r).slice(0,25);st.first=r()<.5?'r':'d';st.key=shuffle([...Array(9).fill(st.first),...Array(8).fill(other(st.first)),...Array(7).fill('n'),'a'],r)}
-function fresh(g){st.g=g;deal();st.open=Array(25).fill(false);st.hist=[];st.turn=st.first;st.clue=null;st.last=-1}
-const snap=()=>({ver:VER,by:me.id,g:st.g,open:st.open.map(x=>x?1:0).join(''),hist:st.hist,turn:st.turn,clue:st.clue,v:st.v,ts:st.ts,tl:st.tl,dl:st.dl});
-const resetT=()=>{st.dl=st.tl?Date.now()+st.tl*1000:0};
-function clean(d){
-  if(!d||!Number.isInteger(d.g)||d.g<0||typeof d.open!=='string'||!/^[01]{25}$/.test(d.open)||!tt(d.turn)||!Array.isArray(d.hist)||d.hist.length>80)return null;
-  const cc=c=>c&&typeof c.w==='string'&&c.w.trim()&&Number.isInteger(c.n)&&c.n>=0&&c.n<=9&&tt(c.t)?{w:c.w.trim().slice(0,24),n:c.n,t:c.t}:null;
-  return{ver:Number.isInteger(d.ver)?d.ver:0,by:typeof d.by==='string'?d.by.slice(0,16):'',g:d.g,open:[...d.open].map(c=>c==='1'),turn:d.turn,clue:cc(d.clue),v:Number.isInteger(d.v)?d.v:0,ts:+d.ts||0,tl:Number.isInteger(d.tl)&&d.tl>=0&&d.tl<=600?d.tl:0,dl:+d.dl>0?+d.dl:0,
-    hist:d.hist.filter(h=>h&&Number.isInteger(h.i)&&h.i>=-1&&h.i<25&&tt(h.t)&&tt(h.prev)).map(h=>({i:h.i,t:h.t,prev:h.prev,c:cc(h.c)}))};
+let S=null,ws=null,off=0,room='',lastS=null,lastLog='',retry=0,outdated=false;
+
+function net(ok,txt){const n=$('net');n.className='net '+(ok?'ok':'off');n.textContent=txt}
+function send(o){if(outdated){toast('Сначала обнови страницу');return false}if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}toast('Нет связи с сервером, переподключаюсь…');return false}
+function connect(){
+  const old=ws;ws=null;try{old&&old.close()}catch(e){}
+  net(false,'● подключение…');
+  let w;try{w=new WebSocket(SERVER+'?room='+encodeURIComponent(room))}catch(e){net(false,'● сервер недоступен');return}
+  ws=w;
+  w.onopen=()=>{if(ws!==w)return;retry=0;net(true,'● онлайн');const r=store.get('cnd-r-'+room)||{};w.send(JSON.stringify({t:'hello',id:me.id,nick:me.nick,team:r.team||'',role:r.role||'op',ver:VER}))};
+  w.onmessage=e=>{if(ws!==w||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.t==='state'){if(m.ver>VER)needUpdate();S=m;off=m.now-Date.now();if(m.me)store.set('cnd-r-'+room,{team:m.me.team,role:m.me.role});render()}
+    else if(m.t==='err'&&typeof m.text==='string')toast(m.text)};
+  w.onclose=()=>{if(ws!==w)return;net(false,'● нет связи, переподключаюсь…');const t=Math.min(10000,800*2**retry++);setTimeout(()=>{if(ws===w)connect()},t)};
 }
-function adopt(d){
-  const turnWas=st.turn,before=st.open.slice(),gWas=st.g;
-  if(d.g!==st.g){st.g=d.g;deal()}
-  st.by=d.by;st.open=d.open;st.hist=d.hist;st.turn=d.turn;st.clue=d.clue;st.v=d.v;st.ts=d.ts;st.tl=d.tl;st.dl=d.dl;
-  st.last=d.g===gWas?st.open.findIndex((o,i)=>o&&!before[i]):-1;
-  if(d.g!==gWas||d.turn!==turnWas){me.picks=[];pubMe()}
+setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},25000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!ws||ws.readyState>1))connect()});
+
+const res=()=>S&&S.res;
+const meS=()=>S?S.me:{team:'',role:'op',picks:[]};
+const isCap=()=>tt(meS().team)&&meS().role==='cap';
+const canAct=()=>!!S&&!!me.nick&&meS().team===S.turn&&meS().role==='op'&&!res();
+const players=()=>S?S.players:[];
+const capOf=t=>players().find(p=>p.team===t&&p.role==='cap');
+
+function teamHTML(t){
+  const ps=players().filter(p=>p.team===t);const cap=ps.find(p=>p.role==='cap');const ops=ps.filter(p=>p.role!=='cap');
+  const li=p=>`<li class="${p.id===me.id?'you':''}">${esc(p.nick)}</li>`;
+  const inT=meS().team===t,role=meS().role;
+  return `<div class="hd"><span class="nm">Силы ${t==='r'?'Света':'Тьмы'}</span><span class="n">${S?S.left[t]:'–'}</span></div>
+  <div class="lbl">Капитан</div><ul>${cap?li(cap):'<li class="empty">нет</li>'}</ul>
+  <div class="lbl">Игроки</div><ul>${ops.length?ops.map(li).join(''):'<li class="empty">пока никого</li>'}</ul>
+  <div class="tb">${inT&&role==='op'?'':`<button data-t="${t}" data-r="op">${inT?'Стать игроком':'Играть за '+TN[t]}</button>`}
+  ${inT&&role==='cap'?'':`<button data-t="${t}" data-r="cap" ${cap&&cap.id!==me.id?'disabled':''}>Стать капитаном</button>`}
+  ${inT?`<button data-t="" data-r="op">Выйти в зрители</button>`:''}</div>`;
 }
-function commit(){if(outdated){toast('Сначала обнови страницу');return}st.by=me.id;st.v++;st.ts=Date.now();store.set('cnd-s-'+st.room,snap());pub(T()+'s',snap())}
-const T=()=>'cnd2/'+st.room+'/';
-let cli=null,k=0,fails=0;
-function pub(topic,obj,keep=true){if(cli&&cli.connected)cli.publish(topic,obj===''?'':JSON.stringify(obj),{retain:keep,qos:1})}
-const cleanL=e=>e&&/^[a-z0-9]{4,16}$/.test(e.id)&&typeof e.text==='string'&&e.text.trim()&&['c','q','o','s'].includes(e.k)?{id:e.id,k:e.k,text:e.text.trim().slice(0,200),nick:typeof e.nick==='string'?e.nick.slice(0,20):'',team:tt(e.team)?e.team:'',role:e.role==='cap'?'cap':'op',t:+e.t||0,c:['r','d','n','a'].includes(e.c)?e.c:''}:null;
-function addLog(arr){let ch=false;for(const x of arr){const e=cleanL(x);if(e&&!logs.some(l=>l.id===e.id)){logs.push(e);ch=true}}
-  if(!ch)return;logs.sort((a,b)=>a.t-b.t);logs=logs.slice(-60);store.set('cnd-l-'+st.room,logs);renderLog()}
-function say(k,text,c=''){const e={id:Math.random().toString(36).slice(2,12),k,text,c,nick:me.nick,team:me.team,role:me.role,t:Date.now()};addLog([e]);pub(T()+'m',e,false);pub(T()+'log',logs.slice(-40))}
-const CN={r:'Свет',d:'Тьма',n:'нейтральная',a:'Рошан!'};
 function renderLog(){
+  const logs=S?S.logs:[];const key=logs.length+':'+(logs.length?logs[logs.length-1].id:'');if(key===lastLog)return;lastLog=key;
   const el=$('log');const near=el.scrollHeight-el.scrollTop-el.clientHeight<40;
   const tm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-  const nk=e=>`<span class="nk ${e.team}">${esc(e.nick)}</span>${e.role==='cap'&&e.team?'<span class="cap">кэп</span>':''}`;
-  el.innerHTML=logs.length?logs.map(e=>`<p class="${e.k==='c'&&e.role==='cap'&&e.team?'capm':''}"><span class="t">${tm(e.t)}</span>${
+  const nk=e=>`<span class="nk ${tt(e.team)?e.team:''}">${esc(e.nick)}</span>${e.role==='cap'&&tt(e.team)?'<span class="cap">кэп</span>':''}`;
+  el.innerHTML=logs.length?logs.map(e=>`<p class="${e.k==='c'&&e.role==='cap'&&tt(e.team)?'capm':''}"><span class="t">${tm(e.t)}</span>${
     e.k==='c'?`${nk(e)}: ${esc(e.text)}`:
-    e.k==='q'?`<span class="sys">${nk(e)} даёт подсказку</span> <span class="q">${esc(e.text)}</span>`:
     e.k==='o'?`<span class="sys">${nk(e)} открывает «${esc(e.text)}» — ${CN[e.c]||''}</span>`:
     `<span class="sys">${esc(e.text)}</span>`}</p>`).join(''):'<p class="empty">Пока пусто. Пиши сюда свои версии.</p>';
   if(near)el.scrollTop=el.scrollHeight;
 }
-const myRec=()=>({ver:VER,nick:me.nick,team:me.team,role:me.role,picks:me.picks,t:Date.now()});
-function pubMe(){if(!me.nick)return;players.set(me.id,myRec());store.set('cnd-r-'+st.room,{team:me.team,role:me.role});pub(T()+'p/'+me.id,myRec())}
-function cleanP(p){
-  if(!p||typeof p.nick!=='string'||!p.nick.trim())return null;
-  if(Number.isInteger(p.ver)&&p.ver>VER)needUpdate();
-  return{nick:p.nick.trim().slice(0,20),team:tt(p.team)?p.team:'',role:p.role==='cap'?'cap':'op',t:+p.t||0,
-    picks:Array.isArray(p.picks)?p.picks.filter(i=>Number.isInteger(i)&&i>=0&&i<25).slice(0,25):[]};
-}
-function onMsg(topic,buf){
-  const base=T();if(!topic.startsWith(base))return;const rest=topic.slice(base.length),s=String(buf);
-  if(rest==='s'){let d;try{d=clean(JSON.parse(s))}catch(e){return}if(!d)return;if(d.ver>VER){needUpdate();return}
-    if(d.v>st.v||(d.v===st.v&&d.ts>st.ts)){adopt(d);store.set('cnd-s-'+st.room,snap());render()}
-    else if(d.v<st.v&&st.v>0)pub(base+'s',snap());return}
-  if(rest==='m'){try{addLog([JSON.parse(s)])}catch(e){}return}
-  if(rest==='log'){try{const a=JSON.parse(s);if(Array.isArray(a))addLog(a.slice(-60))}catch(e){}return}
-  if(rest.startsWith('p/')){const id=rest.slice(2);if(id===me.id||!/^[a-z0-9]{6,16}$/.test(id))return;
-    if(!s){players.delete(id)}else{let p;try{p=cleanP(JSON.parse(s))}catch(e){return}if(p)players.set(id,p);else players.delete(id)}render()}
-}
-function net(ok,txt){const n=$('net');n.className='net '+(ok?'ok':'off');n.textContent=txt}
-function connect(){
-  if(!window.mqtt){net(false,'● без синхронизации');return}
-  const urls=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-  try{cli&&cli.end(true)}catch(e){}
-  const room=st.room;
-  const c=mqtt.connect(urls[k],{clientId:'cnd_'+me.id+'_'+Math.random().toString(36).slice(2,6),reconnectPeriod:3000,connectTimeout:8000,clean:true,
-    will:{topic:'cnd2/'+room+'/p/'+me.id,payload:'',retain:true,qos:0}});
-  cli=c;
-  c.on('connect',()=>{fails=0;c.subscribe('cnd2/'+room+'/#',{qos:1});pubMe();net(true,'● онлайн')});
-  c.on('message',onMsg);
-  c.on('offline',()=>{if(cli!==c)return;net(false,'● нет связи…');if(++fails>=2){fails=0;k=(k+1)%urls.length;connect()}});
-  c.on('error',()=>{});
-}
-function enter(room){
-  if(st.room&&cli&&cli.connected)pub(T()+'p/'+me.id,'');
-  st.room=room;st.v=0;st.ts=0;players.clear();logs=[];const sl=store.get('cnd-l-'+room);if(Array.isArray(sl))addLog(sl);renderLog();
-  const sv=store.get('cnd-s-'+room),d=sv&&clean(sv);
-  fresh(d?d.g:0);st.tl=90;st.dl=0;if(d)adopt(d);st.last=-1;
-  const r=store.get('cnd-r-'+room)||{};me.team=tt(r.team)?r.team:'';me.role=r.role==='cap'?'cap':'op';me.picks=[];
-  $('code').textContent=room;$('jc').value='';render();connect();
-}
-const live=()=>{const now=Date.now(),a=[];players.forEach((p,id)=>{if(id===me.id||now-p.t<150000)a.push([id,p])});return a};
-const capOf=t=>live().find(([,p])=>p.team===t&&p.role==='cap');
-const left=t=>st.key.filter((x,i)=>x===t&&!st.open[i]).length;
-function result(){
-  const ai=st.key.indexOf('a');
-  if(st.open[ai]){const h=st.hist.filter(h=>h.i===ai).pop();const loser=h?h.t:st.turn;return{w:other(loser),why:'открыли Рошана'}}
-  if(!left('r'))return{w:'r',why:'все слова найдены'};
-  if(!left('d'))return{w:'d',why:'все слова найдены'};
-  return null;
-}
-const isCap=()=>tt(me.team)&&me.role==='cap';
-const needClue=()=>false;
-const canAct=()=>!!me.nick&&me.team===st.turn&&me.role==='op'&&!result()&&!needClue();
-function teamHTML(t){
-  const ps=live().filter(([,p])=>p.team===t);const cap=ps.find(([,p])=>p.role==='cap');const ops=ps.filter(([,p])=>p.role!=='cap');
-  const li=([id,p])=>`<li class="${id===me.id?'you':''}">${esc(p.nick)}</li>`;
-  const inT=me.team===t;
-  return `<div class="hd"><span class="nm">Силы ${t==='r'?'Света':'Тьмы'}</span><span class="n">${left(t)}</span></div>
-  <div class="lbl">Капитан</div><ul>${cap?li(cap):'<li class="empty">нет</li>'}</ul>
-  <div class="lbl">Игроки</div><ul>${ops.length?ops.map(li).join(''):'<li class="empty">пока никого</li>'}</ul>
-  <div class="tb">${inT&&me.role==='op'?'':`<button data-t="${t}" data-r="op">${inT?'Стать игроком':'Играть за '+TN[t]}</button>`}
-  ${inT&&me.role==='cap'?'':`<button data-t="${t}" data-r="cap" ${cap&&cap[0]!==me.id?'disabled':''}>Стать капитаном</button>`}</div>`;
-}
 function render(){
-  const res=result();
   $('me').textContent='Ник: '+(me.nick||'—');
+  $('modal').classList.toggle('show',!me.nick);
+  if(!S){$('board').innerHTML='';$('status').innerHTML='<span>Подключаемся к серверу…</span>';lastS=null;return}
+  const r=res();
   $('tr').innerHTML=teamHTML('r');$('td').innerHTML=teamHTML('d');
-  $('tr').classList.toggle('on',!res&&st.turn==='r');$('td').classList.toggle('on',!res&&st.turn==='d');
-  const spec=live().filter(([,p])=>!p.team).map(([id,p])=>esc(p.nick)+(id===me.id?' (ты)':''));
+  $('tr').classList.toggle('on',!r&&S.turn==='r');$('td').classList.toggle('on',!r&&S.turn==='d');
+  const spec=players().filter(p=>!p.team).map(p=>esc(p.nick)+(p.id===me.id?' (ты)':''));
   $('spec').innerHTML=spec.length?'Зрители: '+spec.join(', '):'';
-  const m=$('msg');m.classList.toggle('show',!!res);
-  if(res){m.textContent=(res.w==='r'?'Победа Сил Света':'Победа Сил Тьмы')+' — '+res.why;m.style.background=res.w==='r'?'var(--rad2)':'var(--dire2)'}
+  const m=$('msg');m.classList.toggle('show',!!r);
+  if(r){m.textContent=(r.w==='r'?'Победа Сил Света':'Победа Сил Тьмы')+' — '+r.why;m.style.background=r.w==='r'?'var(--rad2)':'var(--dire2)'}
   let s='';
-  if(!res){
-    const who='Ходит '+TN[st.turn];
-    if(st.tl)s+=`<span class="timer" id="timer">⏱ —</span>`;
-    s+=`<span>${who}</span>`;
-    if(!me.team)s+=`<span style="color:var(--mute);font-size:15px">Выбери команду, чтобы играть</span>`;
+  if(!r){
+    if(S.tl)s+=`<span class="timer" id="timer">⏱ —</span>`;
+    s+=`<span>Ходит ${TN[S.turn]}</span>`;
+    if(!meS().team)s+=`<span style="color:var(--mute);font-size:15px">Выбери команду, чтобы играть</span>`;
   }
   if(s!==lastS){$('status').innerHTML=s;lastS=s}
-  $('tl').value=String(st.tl);tick();
-  const pk={};live().forEach(([id,p])=>{if(p.team===st.turn&&p.role==='op')p.picks.forEach(i=>{if(!st.open[i])(pk[i]=pk[i]||[]).push(p)})});
-  const act=canAct();
-  $('board').className='board'+(isCap()||res?' cap':'');
-  $('board').innerHTML=st.words.map((w,i)=>{
-    const mine=act&&me.picks.includes(i)&&!st.open[i];
-    return `<div class="c k-${st.key[i]}${st.open[i]?' open':''}${act&&!st.open[i]?' can':''}${mine?' mine':''}${i===st.last?' last':''}" data-i="${i}" role="button" tabindex="${st.open[i]?-1:0}">
+  const pk={};players().forEach(p=>{if(p.team===S.turn&&p.role==='op')(p.picks||[]).forEach(i=>{if(S.cards[i]&&!S.cards[i].o)(pk[i]=pk[i]||[]).push(p)})});
+  const act=canAct(),mine=meS().picks||[];
+  $('board').className='board cap';
+  $('board').innerHTML=S.cards.map((c,i)=>{
+    const my=act&&mine.includes(i)&&!c.o;
+    return `<div class="c k-${c.k||'x'}${c.o?' open':''}${act&&!c.o?' can':''}${my?' mine':''}" data-i="${i}" role="button" tabindex="${c.o?-1:0}">
     <div class="picks">${(pk[i]||[]).map(p=>`<i class="${p.team}">${esc(p.nick)}</i>`).join('')}</div>
-    <span class="w">${esc(w)}</span>${mine?`<button class="go" data-go="${i}" title="Открыть карту" aria-label="Открыть ${esc(w)}">✓</button>`:''}</div>`}).join('');
-  $('pass').disabled=!act;$('undo').disabled=!st.hist.length||!me.team;$('new').disabled=!me.team;
-  $('modal').classList.toggle('show',!me.nick);
+    <span class="w">${esc(c.w)}</span>${my?`<button class="go" data-go="${i}" title="Открыть карту" aria-label="Открыть ${esc(c.w)}">✓</button>`:''}</div>`}).join('');
+  $('pass').disabled=!act;$('undo').disabled=!S.canUndo||!meS().team;$('new').disabled=!meS().team;
+  $('tl').value=String(S.tl);
+  renderLog();tick();
 }
-function reveal(i){
-  if(!canAct()||st.open[i])return;
-  st.open[i]=true;st.hist.push({i,t:st.turn,prev:st.turn,c:st.clue});st.last=i;
-  const kk=st.key[i];if(kk!=='a'){st.turn=other(st.turn);st.clue=null;resetT()}
-  me.picks=[];commit();pubMe();say('o',st.words[i],kk);render();
-}
-$('board').addEventListener('click',e=>{
-  const go=e.target.closest('.go');if(go){reveal(+go.dataset.go);return}
-  const c=e.target.closest('.c');if(!c)return;const i=+c.dataset.i;if(st.open[i])return;
-  if(!canAct()){toast(!me.nick?'Сначала введи ник':result()?'Игра окончена — нажми «Новая игра»':!me.team?'Сначала выбери команду: кнопка «Играть за Свет» или «Играть за Тьма»':me.role==='cap'?'Ты капитан — слова выбирают игроки твоей команды. Нажми «Стать игроком», если хочешь выбирать сам':'Сейчас ходит '+TN[st.turn]+'. Подожди свой ход');return}
-  me.picks=me.picks.includes(i)?[]:[i];pubMe();render();
-});
-$('board').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('c')){e.preventDefault();e.target.click()}});
-document.querySelector('.game').addEventListener('click',e=>{
-  const b=e.target.closest('.tb button');if(!b)return;const t=b.dataset.t,r=b.dataset.r;
-  if(r==='cap'){const c=capOf(t);if(c&&c[0]!==me.id)return}
-  me.team=t;me.role=r;me.picks=[];pubMe();render();
-});
-$('status').addEventListener('submit',e=>{
-  e.preventDefault();if(!isCap()||me.team!==st.turn||st.clue||result())return;
-  const f=e.target,w=f.w.value.trim().slice(0,24),n=Math.max(0,Math.min(9,parseInt(f.n.value,10)||0));if(!w)return;
-  st.clue={w,n,t:st.turn};resetT();commit();say('q',w+' '+n);render();
-});
-$('pass').onclick=()=>{if(!canAct())return;st.hist.push({i:-1,t:st.turn,prev:st.turn,c:st.clue});st.turn=other(st.turn);st.clue=null;resetT();st.last=-1;me.picks=[];commit();pubMe();say('s',me.nick+' заканчивает ход. Ходит '+TN[st.turn]);render()};
-$('undo').onclick=()=>{if(!me.team)return;const h=st.hist.pop();if(!h)return;if(h.i>=0)st.open[h.i]=false;st.turn=h.prev;st.clue=h.c;resetT();st.last=-1;commit();say('s',me.nick+' отменяет последнее действие');render()};
 function tick(){
-  const el=$('timer');if(!el||!st.tl)return;const res=result();
-  let left=st.dl?Math.max(0,Math.ceil((st.dl-Date.now())/1000)):st.tl;
-  el.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(st.dl?'':' · ждём игроков в обеих командах');el.classList.toggle('low',!!st.dl&&left<=10);
-  if(!res&&!st.dl&&me.team&&!tick.s&&!outdated){const L=live();if(L.some(([,p])=>p.team==='r')&&L.some(([,p])=>p.team==='d')){const v=st.v;tick.s=1;setTimeout(()=>{tick.s=0;
-    if(st.v!==v||st.dl||!st.tl||result())return;resetT();commit();say('s','Таймер пошёл: '+Math.round(st.tl/60*10)/10+' мин на ход');render()},300+Math.random()*1500)}}
-  const auth=st.by===me.id||!live().some(([id])=>id===st.by);
-  if(!res&&st.dl&&auth&&Date.now()>st.dl+(st.by===me.id?0:4000)&&me.team&&!tick.p&&!outdated){const v=st.v;tick.p=1;setTimeout(()=>{tick.p=0;
-    if(st.v!==v||!st.dl||Date.now()<=st.dl||result()||outdated)return;
-    st.hist.push({i:-1,t:st.turn,prev:st.turn,c:st.clue});const was=st.turn;st.turn=other(st.turn);st.clue=null;resetT();me.picks=[];commit();pubMe();
-    say('s','Время вышло: '+TN[was]+' не успели. Ходит '+TN[st.turn]);render()},300+Math.random()*1500)}
+  const el=$('timer');if(!el||!S||!S.tl)return;
+  const left=S.dl?Math.max(0,Math.ceil((S.dl-(Date.now()+off))/1000)):S.tl;
+  el.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(S.dl?'':' · ждём игроков в обеих командах');
+  el.classList.toggle('low',!!S.dl&&left<=10);
 }
 setInterval(tick,250);
-$('tl').onchange=()=>{if(!me.team){toast('Чтобы менять таймер, выбери команду');$('tl').value=String(st.tl);return}const v=parseInt($('tl').value,10);st.tl=[0,60,90,120,180].includes(v)?v:0;resetT();commit();
-  say('s',me.nick+(st.tl?' ставит таймер: '+$('tl').selectedOptions[0].textContent:' выключает таймер'));render()};
-$('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayt').value.trim().slice(0,200);if(!t||!me.nick)return;say('c',t);$('sayt').value=''});
-let outdated=false;function needUpdate(){if(outdated)return;outdated=true;$('upd').classList.add('show')}
-$('updb').onclick=()=>{location.href=location.pathname+'?v='+Date.now()+location.hash};
 let tT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),3500)}
+function needUpdate(){if(outdated)return;outdated=true;$('upd').classList.add('show')}
+$('updb').onclick=()=>{location.href=location.pathname+'?v='+Date.now()+location.hash};
+
+$('board').addEventListener('click',e=>{
+  if(!S)return;
+  const go=e.target.closest('.go');if(go){send({t:'open',i:+go.dataset.go});return}
+  const c=e.target.closest('.c');if(!c)return;const i=+c.dataset.i;if(S.cards[i].o)return;
+  if(!canAct()){toast(!me.nick?'Сначала введи ник':res()?'Игра окончена — нажми «Новая игра»':!meS().team?'Сначала выбери команду: «Играть за Свет» или «Играть за Тьма»':meS().role==='cap'?'Ты капитан — слова выбирают игроки твоей команды. Нажми «Стать игроком», если хочешь выбирать сам':'Сейчас ходит '+TN[S.turn]+'. Подожди свой ход');return}
+  send({t:'pick',i});
+});
+$('board').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('c')){e.preventDefault();e.target.click()}});
+document.querySelector('.game').addEventListener('click',e=>{const b=e.target.closest('.tb button');if(!b)return;if(!me.nick){$('modal').classList.add('show');return}send({t:'join',team:b.dataset.t,role:b.dataset.r})});
+$('pass').onclick=()=>{if(canAct())send({t:'pass'})};
+$('undo').onclick=()=>send({t:'undo'});
 let sure=0;
-$('new').onclick=()=>{if(!me.team)return;const b=$('new');if(!sure){sure=setTimeout(()=>{sure=0;b.textContent='Новая игра'},3000);b.textContent='Точно? Нажми ещё раз';return}
-  clearTimeout(sure);sure=0;b.textContent='Новая игра';fresh(st.g+1);resetT();me.picks=[];commit();pubMe();say('s',me.nick+' начинает новую игру');render()};
-$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(location.href);b.textContent='Скопировано!'}catch(e){b.textContent=location.href}setTimeout(()=>b.textContent='Скопировать ссылку',2500)};
+$('new').onclick=()=>{const b=$('new');if(!sure){sure=setTimeout(()=>{sure=0;b.textContent='Новая игра'},3000);b.textContent='Точно? Нажми ещё раз';return}
+  clearTimeout(sure);sure=0;b.textContent='Новая игра';send({t:'newgame'})};
+$('tl').onchange=()=>{const v=parseInt($('tl').value,10);if(!meS().team){toast('Чтобы менять таймер, выбери команду');if(S)$('tl').value=String(S.tl);return}send({t:'timer',tl:v})};
+$('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayt').value.trim().slice(0,200);if(!t)return;if(!me.nick){$('modal').classList.add('show');return}if(send({t:'chat',text:t}))$('sayt').value=''});
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(location.origin+location.pathname+'#'+room);b.textContent='Скопировано!'}catch(e){b.textContent=location.origin+location.pathname+'#'+room}setTimeout(()=>b.textContent='Скопировать ссылку',2500)};
 $('me').onclick=()=>{$('nick').value=me.nick;$('modal').classList.add('show');$('nick').focus()};
-$('nickf').addEventListener('submit',e=>{e.preventDefault();const n=$('nick').value.trim().slice(0,20);if(!n)return;me.nick=n;store.set('cnd-me',{id:me.id,nick:me.nick});pubMe();render()});
+$('nickf').addEventListener('submit',e=>{e.preventDefault();const n=$('nick').value.trim().slice(0,20);if(!n)return;const first=!me.nick;me.nick=n;store.set('cnd-me',{id:me.id,nick:me.nick});
+  if(ws&&ws.readyState===1)ws.send(JSON.stringify(first?{t:'hello',id:me.id,nick:me.nick,team:'',role:'op',ver:VER}:{t:'nick',nick:n}));render()});
+function enter(r){room=r;S=null;lastS=null;lastLog='';$('code').textContent=r;$('jc').value='';render();connect()}
 const go=s=>{if(location.hash.slice(1)===s)enter(s);else location.hash=s};
 $('join').addEventListener('submit',e=>{e.preventDefault();const s=$('jc').value.trim().toLowerCase();if(valid(s))go(s);else{$('jc').value='';$('jc').placeholder='3–12 букв/цифр'}});
-window.addEventListener('hashchange',()=>{const s=location.hash.slice(1).toLowerCase();if(valid(s)&&s!==st.room)enter(s)});
-window.addEventListener('pagehide',()=>{if(cli&&cli.connected)pub(T()+'p/'+me.id,'')});
-setInterval(()=>{pubMe();render()},30000);
+window.addEventListener('hashchange',()=>{const s=location.hash.slice(1).toLowerCase();if(valid(s)&&s!==room)enter(s)});
 const h=location.hash.slice(1).toLowerCase();
 if(valid(h))enter(h);else{const s=newCode();try{history.replaceState(null,'','#'+s)}catch(e){}enter(s)}
 if(!me.nick)setTimeout(()=>$('nick').focus(),50);
