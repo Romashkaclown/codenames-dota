@@ -93,7 +93,7 @@ button,input,select{font:inherit;color:inherit}
     <div class="sys" id="sys"></div>
     <div class="under"><span class="neu" id="neu" title="Нейтральные слова, которые ещё не открыты"></span><button class="btn main" id="pass">Закончить ход</button><button class="btn" id="undo">Отменить</button><button class="btn" id="new">Новая игра</button></div>
     <div class="spec" id="spec"></div>
-    <p class="help"><b>Как играть.</b> Нажми «+» в колонке команды, чтобы вступить, или «→ капитан», чтобы стать капитаном. Капитан видит цвета слов и в начале хода пишет подсказку в поле внизу своей колонки — одно слово и число. После этого запускается таймер команды: игроки нажимают на слово (все видят, кто что выбрал) и открывают его кнопкой ✓. За ход открывается одно слово. Серые — нейтральные крипы (их 7), чёрное — Рошан: открыл — проиграл. Первой ходит команда, у которой 9 слов.</p>
+    <p class="help"><b>Как играть.</b> Нажми «+» в колонке команды, чтобы вступить, или «→ капитан», чтобы стать капитаном. Капитан видит цвета слов и в начале хода пишет подсказку в поле внизу своей колонки — одно слово и число. После этого запускается таймер команды: игроки нажимают на слово (все видят, кто что выбрал) и открывают его кнопкой ✓. Угадали своё слово — отгадываете дальше, и к таймеру прибавляется 20 секунд; открыли нейтральное или чужое — ход переходит. Можно остановиться кнопкой «Закончить ход». Серые — нейтральные крипы (их 7), чёрное — Рошан: открыл — проиграл. Первой ходит команда, у которой 9 слов.</p>
   </div>
   <section class="team d" id="td"></section>
 </div>
@@ -106,7 +106,7 @@ button,input,select{font:inherit;color:inherit}
 <script>
 {
 const SERVER='wss://codenames-dota.arthasqwerty228.workers.dev/ws';
-const VER=10;
+const VER=11;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
